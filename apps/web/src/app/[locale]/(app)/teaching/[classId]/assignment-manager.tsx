@@ -45,6 +45,7 @@ export function AssignmentManager({
   assignments,
   submissionsByAssignment,
   progressByAssignment,
+  deliverableKeys,
 }: {
   classId: string;
   groups: Group[];
@@ -55,6 +56,8 @@ export function AssignmentManager({
   submissionsByAssignment: Record<string, Submission[]>;
   /** Worked out on the server, where the frozen policy and the marks live. */
   progressByAssignment: Record<string, AssignmentProgress>;
+  /** Message key of each deliverable, by `policyId@@version` then deliverable id. */
+  deliverableKeys: Record<string, Record<string, string>>;
 }) {
   const t = useTranslations('assignments');
   const format = useFormatter();
@@ -137,12 +140,27 @@ export function AssignmentManager({
         return;
       }
       setEditing(null);
-      setNotice(t('rescheduled'));
+      setNotice(
+        assignments.find((item) => item.id === assignmentId)?.fixedDeadline
+          ? t('rescheduledKeepDeadline')
+          : t('rescheduled'),
+      );
       router.refresh();
     } finally {
       setBusy(false);
     }
   }
+
+  const missingNames = (assignment: Assignment, ids: readonly string[]) => {
+    const keys = deliverableKeys[`${assignment.policyId}@@${assignment.policyVersion}`] ?? {};
+    return ids.map((id) => (keys[id] ? tError(keys[id]) : id)).join(', ');
+  };
+  const notSet = groups.filter(
+    (group) => !assignments.some((assignment) => assignment.groupId === group.id),
+  );
+  const complete = assignments.filter(
+    (assignment) => (progressByAssignment[assignment.id]?.missing ?? 1) === 0,
+  ).length;
 
   const nameOfGroup = (groupId: string) =>
     groups.find((group) => group.id === groupId)?.groupName ?? groupId;
@@ -208,6 +226,14 @@ export function AssignmentManager({
         <p className="text-muted text-sm">{t('none')}</p>
       ) : (
         <>
+          <p className="text-sm" data-testid="submission-summary">
+            {t('completeCount', { complete, total: assignments.length })}
+            {notSet.length > 0
+              ? ` · ${t('notSetGroups', { count: notSet.length })}: ${notSet
+                  .map((group) => group.groupName)
+                  .join(', ')}`
+              : ''}
+          </p>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-muted text-sm">{tProgress('filterLabel')}</span>
             {PROGRESS_FILTERS.map((option) => {
@@ -278,7 +304,11 @@ export function AssignmentManager({
                       <td className="px-4 py-3">{nameOfGroup(assignment.groupId)}</td>
                       <td className="px-4 py-3">{nameOfCase(assignment.caseStudyId)}</td>
                       <td className="px-4 py-3">
-                        {format.dateTime(new Date(assignment.presentationDate), WHEN)}
+                        {assignment.presentationDate ? (
+                          format.dateTime(new Date(assignment.presentationDate), WHEN)
+                        ) : (
+                          <span className="text-muted">{t('notDrawnYet')}</span>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         {format.dateTime(new Date(assignment.submissionDeadline), WHEN)}
@@ -324,6 +354,13 @@ export function AssignmentManager({
                         >
                           {tProgress(progress.state)}
                         </span>
+                        {progress.missingIds && progress.missingIds.length > 0 ? (
+                          <p className="text-muted mt-1 text-xs">
+                            {t('stillMissing', {
+                              items: missingNames(assignment, progress.missingIds),
+                            })}
+                          </p>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <Button
@@ -351,7 +388,9 @@ export function AssignmentManager({
                             <Field
                               label={t('newPresentationDate')}
                               htmlFor={`newPresentationDate__${assignment.id}`}
-                              hint={t('deadlineFollows')}
+                              hint={
+                                assignment.fixedDeadline ? t('deadlineStays') : t('deadlineFollows')
+                              }
                             >
                               <Input
                                 id={`newPresentationDate__${assignment.id}`}

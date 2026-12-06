@@ -15,7 +15,20 @@ import { DEFAULT_PROJECT_RUBRIC, DEFAULT_RUBRIC, rubricSchema } from '../domain/
  * published keep the rules they were computed with.
  */
 
-export const deliverableFormatSchema = z.enum(['PDF', 'PPTX', 'DOCX', 'IMAGE', 'LINK', 'FORM']);
+/**
+ * `LINK` is any https address. `YOUTUBE` is a link too, but only to one YouTube
+ * video: a class that plays the group's video in the room needs an address a
+ * player can embed, and a Drive folder or a channel page is not one.
+ */
+export const deliverableFormatSchema = z.enum([
+  'PDF',
+  'PPTX',
+  'DOCX',
+  'IMAGE',
+  'LINK',
+  'FORM',
+  'YOUTUBE',
+]);
 export type DeliverableFormat = z.infer<typeof deliverableFormatSchema>;
 
 export const deliverableSchema = z.object({
@@ -356,6 +369,69 @@ export const DEFAULT_PRESENTATION_POLICY: PresentationPolicy = {
   projectRubric: DEFAULT_PROJECT_RUBRIC,
   projectBonus: { mvpPoints: 10, videoPoints: 5 },
 };
+
+/**
+ * The framework for a class that draws its presenting groups by lot
+ * (plan 06/12/2026, part B).
+ *
+ * The same rules and rubric as the standard framework. Only what a group hands
+ * in differs: the presentation itself - a file, or a link to Google Slides,
+ * Canva or OneDrive - and the YouTube video are required; the four supporting
+ * documents are optional. A group drawn on the day must already have both.
+ *
+ * Built in rather than stored, like the standard one: a deployment has it
+ * without anybody writing it, and no stored copy can drift from it.
+ *
+ * The deck keeps the id `slides-pdf` on purpose. That id is what the
+ * presentation room shows the class and what the AI reads as "the slides";
+ * giving the same thing a new id here would mean teaching both of them a
+ * second name for it.
+ */
+export const DRAW_PRESENTATION_POLICY: PresentationPolicy = {
+  ...DEFAULT_PRESENTATION_POLICY,
+  id: 'ecom-2026-draw',
+  version: '2026.1',
+  nameKey: 'policy.ecom2026Draw',
+  deliverables: [
+    {
+      id: 'slides-pdf',
+      key: 'deliverables.presentationDeck',
+      formats: ['PDF', 'PPTX', 'LINK'],
+      required: true,
+      maxFileSizeMb: 100,
+    },
+    {
+      id: 'presentation-video',
+      key: 'deliverables.presentationVideo',
+      formats: ['YOUTUBE'],
+      required: true,
+      maxFileSizeMb: 0,
+    },
+    ...DEFAULT_PRESENTATION_POLICY.deliverables
+      .filter((item) =>
+        [
+          'role-allocation-sheet',
+          'reference-list',
+          'ai-usage-disclosure',
+          'case-analysis-report',
+        ].includes(item.id),
+      )
+      .map((item) => ({ ...item, required: false })),
+  ],
+};
+
+/** Frameworks every deployment has without a database write. */
+export const BUILT_IN_POLICIES: readonly PresentationPolicy[] = [
+  DEFAULT_PRESENTATION_POLICY,
+  DRAW_PRESENTATION_POLICY,
+];
+
+/** The built-in framework with this id and version, if it is one. */
+export function builtInPolicy(policyId: string, version: string): PresentationPolicy | null {
+  return (
+    BUILT_IN_POLICIES.find((policy) => policy.id === policyId && policy.version === version) ?? null
+  );
+}
 
 /** Validates a policy and returns it typed, throwing on any broken academic rule. */
 export function parsePresentationPolicy(input: unknown): PresentationPolicy {

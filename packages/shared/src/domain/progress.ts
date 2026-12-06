@@ -49,6 +49,8 @@ export interface AssignmentProgress {
   state: ProgressState;
   /** Required deliverables not handed in. */
   missing: number;
+  /** Which ones, so a lecturer can say what is owed without opening the group. */
+  missingIds?: string[];
   /** Handed in, but after the deadline. */
   lateItems: number;
   /** True while a lecturer still has something to do about it. */
@@ -76,16 +78,17 @@ export interface ProgressInput {
  */
 export function assignmentProgress(input: ProgressInput): AssignmentProgress {
   const handedIn = new Set(input.submitted.map((item) => item.deliverableId));
-  const missing = input.requiredDeliverables.filter(
-    (deliverable) => deliverable.required && !handedIn.has(deliverable.id),
-  ).length;
+  const missingIds = input.requiredDeliverables
+    .filter((deliverable) => deliverable.required && !handedIn.has(deliverable.id))
+    .map((deliverable) => deliverable.id);
+  const missing = missingIds.length;
   const lateItems = input.submitted.filter((item) => item.isLate).length;
 
   if (input.published) {
-    return { state: 'published', missing, lateItems, needsLecturer: false };
+    return { state: 'published', missing, missingIds, lateItems, needsLecturer: false };
   }
   if (input.marked) {
-    return { state: 'marked', missing, lateItems, needsLecturer: true };
+    return { state: 'marked', missing, missingIds, lateItems, needsLecturer: true };
   }
   if (missing > 0) {
     const deadlineMs = Date.parse(input.submissionDeadline);
@@ -93,13 +96,14 @@ export function assignmentProgress(input: ProgressInput): AssignmentProgress {
     return {
       state: overdue ? 'overdue' : 'awaiting',
       missing,
+      missingIds,
       lateItems,
       // Chasing a group that is merely not finished yet is not the lecturer's
       // job until the deadline has gone.
       needsLecturer: overdue,
     };
   }
-  return { state: 'complete', missing: 0, lateItems, needsLecturer: true };
+  return { state: 'complete', missing: 0, missingIds: [], lateItems, needsLecturer: true };
 }
 
 /** The states a filter offers, in the order a lecturer works through them. */

@@ -76,7 +76,8 @@
     "deadlineValue": "{hours} giờ trước buổi thuyết trình",
     "marking": "Cách tính điểm",
     "markingValue": "{team}% điểm nhóm + {individual}% điểm cá nhân",
-    "range": "{min}–{max}"
+    "range": "{min}–{max}",
+    "ecom2026Draw": "Lớp bốc thăm thuyết trình — nộp bài thuyết trình + video YouTube"
   },
   "roles": {
     "contextSetter": {
@@ -139,10 +140,11 @@
     "referenceList": "Danh mục tài liệu tham khảo",
     "aiUsageDisclosure": "Phiếu khai báo sử dụng AI",
     "caseAnalysisReport": "Báo cáo phân tích tình huống",
-    "presentationVideo": "Video thuyết trình (link)",
+    "presentationVideo": "Video thuyết trình (link YouTube)",
     "projectPitchDeck": "Pitch deck (12–15 slide, PDF hoặc PPTX)",
     "projectReport": "Báo cáo dự án (20–30 trang)",
-    "projectVideo": "Video của nhóm (3–5 phút, dán link)"
+    "projectVideo": "Video của nhóm (3–5 phút, dán link)",
+    "presentationDeck": "Bài thuyết trình (file PPT/PPTX/PDF hoặc link Google Slides, Canva…)"
   },
   "slides": {
     "cover": "Trang bìa: tên case, tên nhóm, thành viên và vai trò",
@@ -359,7 +361,10 @@
     "importEmailHasOtherStudentId": "Email này đã có tài khoản với mã sinh viên khác",
     "importGroupTooLarge": "Nhóm vượt 12 người, không xếp được",
     "importGroupCaseConflict": "Các dòng của cùng một nhóm ghi case khác nhau",
-    "importCaseNotFound": "Không có case với mã này trong bộ case của lớp"
+    "importCaseNotFound": "Không có case với mã này trong bộ case của lớp",
+    "linkNotYoutube": "Đây không phải link tới một video YouTube. Hãy dán link dạng https://www.youtube.com/watch?v=… hoặc https://youtu.be/…",
+    "deadlineInPast": "Hãy chọn hạn nộp trong tương lai.",
+    "policyLockedByAssignments": "Lớp đã có case được giao nên không đổi khung đánh giá được nữa."
   },
   "auth": {
     "signInTitle": "Đăng nhập",
@@ -740,7 +745,14 @@
     "rescheduled": "Đã đổi ngày thuyết trình. Hạn nộp đã dời theo.",
     "lateOne": "nộp muộn",
     "classCases": "Case của lớp",
-    "otherCases": "Case khác trong thư viện"
+    "otherCases": "Case khác trong thư viện",
+    "classDeadlineTitle": "Khung đánh giá và hạn nộp chung của lớp",
+    "notDrawnYet": "Chưa bốc thăm",
+    "stillMissing": "Còn thiếu: {items}",
+    "completeCount": "{complete}/{total} nhóm đã nộp đủ mục bắt buộc",
+    "notSetGroups": "{count} nhóm chưa được giao case",
+    "deadlineStays": "Hạn nộp chung của lớp giữ nguyên, không dời theo ngày này.",
+    "rescheduledKeepDeadline": "Đã đổi ngày thuyết trình. Hạn nộp chung của lớp giữ nguyên."
   },
   "workspace": {
     "title": "Bài làm của nhóm",
@@ -759,7 +771,18 @@
     "externalLink": "dẫn ra ngoài",
     "submitLink": "Nộp link",
     "linkFor": "Link cho {deliverable}",
-    "powerPointNote": "AI chỉ đọc được phần chữ của file .pptx — mất hình, biểu đồ và số nằm trong ảnh. Nộp thêm bản PDF thì AI đọc được đầy đủ."
+    "powerPointNote": "AI chỉ đọc được phần chữ của file .pptx — mất hình, biểu đồ và số nằm trong ảnh. Nộp thêm bản PDF thì AI đọc được đầy đủ.",
+    "formatNames": {
+      "PDF": "PDF",
+      "PPTX": "PowerPoint",
+      "DOCX": "Word",
+      "IMAGE": "Ảnh",
+      "LINK": "Link",
+      "FORM": "Biểu mẫu",
+      "YOUTUBE": "Link YouTube"
+    },
+    "linkPlaceholder": "https://docs.google.com/presentation/… hoặc link Canva, OneDrive",
+    "orUploadFile": "Hoặc tải file lên:"
   },
   "session": {
     "boardTitle": "Các buổi thuyết trình",
@@ -1065,7 +1088,8 @@
       "assignmentRescheduled": "Buổi thuyết trình của nhóm bạn đã dời sang {presentation, time, short} ngày {presentation, date, medium}. Hạn nộp mới là {deadline, time, short} ngày {deadline, date, medium}.",
       "gradeProjectPublished": "Điểm bài tập lớn của bạn đã được công bố.",
       "questionAnswered": "Câu hỏi của bạn đã có câu trả lời được giảng viên chốt.",
-      "submissionReminder": "Giảng viên nhắc: nhóm bạn còn thiếu {missing} sản phẩm bắt buộc cho {kind, select, group_project {bài tập lớn} other {{case}}}. Hạn nộp {deadline, time, short} ngày {deadline, date, medium}."
+      "submissionReminder": "Giảng viên nhắc: nhóm bạn còn thiếu {missing} sản phẩm bắt buộc cho {kind, select, group_project {bài tập lớn} other {{case}}}. Hạn nộp {deadline, time, short} ngày {deadline, date, medium}.",
+      "assignmentDeadlineChanged": "Hạn nộp bài của nhóm bạn đã đổi thành {deadline, time, short} ngày {deadline, date, medium}."
     }
   },
   "framework": {
@@ -1594,5 +1618,26 @@
     "movedRolesCleared": "Đã chuyển nhóm, vai thuyết trình cũ bị xoá",
     "caseNeedsGroup": "Có case nhưng không có nhóm — case bỏ qua",
     "groupHasOtherCase": "Nhóm đã giữ case khác, không đổi"
+  },
+  "classDeadline": {
+    "frameworkTitle": "Khung đánh giá của lớp",
+    "frameworkNow": "Lớp đang dùng:",
+    "requiredNow": "Mỗi nhóm phải nộp: {items}.",
+    "frameworkPick": "Đổi sang khung",
+    "frameworkHint": "Khung quyết định nhóm phải nộp những gì. Chỉ đổi được khi lớp chưa giao case nào.",
+    "frameworkSave": "Đổi khung",
+    "frameworkChanged": "Đã đổi khung đánh giá của lớp.",
+    "frameworkLocked": "Lớp đã có case được giao, nên khung đã chốt.",
+    "deadlineTitle": "Giao case cho cả lớp, một hạn nộp chung",
+    "deadlineBody": "Dùng cho lớp bốc thăm nhóm trình bày: mỗi nhóm được giao đúng case nhóm đã chọn, chưa có ngày thuyết trình, cùng một hạn nộp. Bấm lại sau khi có nhóm chọn case muộn, hoặc để đổi hạn nộp chung.",
+    "claimedCount": "{claimed}/{total} nhóm đã chọn case",
+    "deadlineNow": "hạn nộp hiện tại {when}",
+    "deadlineLabel": "Hạn nộp chung",
+    "assignAll": "Giao case cho cả lớp",
+    "assignAgain": "Cập nhật hạn nộp và giao cho nhóm mới chọn",
+    "resultCreated": "Đã giao case cho {count} nhóm",
+    "resultMoved": "Đã đổi hạn nộp của {count} nhóm.",
+    "resultUnchanged": "{count} nhóm đã được giao từ trước, giữ nguyên.",
+    "resultWithoutCase": "{count} nhóm chưa chọn case"
   }
 }

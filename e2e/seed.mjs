@@ -86,3 +86,141 @@ for (const index of [2, 3, 4, 5]) {
 
   console.log(`Seeded student ${student.email}`);
 }
+
+/**
+ * A class that draws its presenting groups by lot (plan 06/12/2026, part B),
+ * apart from the class the rest of the suite builds, so switching its
+ * framework cannot change what any earlier test sees. One group has chosen
+ * its case and nothing is set yet: what the lecturer finds the week the
+ * groups have chosen and the first draw is coming.
+ */
+const DRAW = {
+  classId: 'E2E-DRAW-CLASS',
+  classCode: 'E2E-DRAW',
+  courseId: 'E2E-DRAW-COURSE',
+  groupId: 'E2E-DRAW-G1',
+  caseId: 'E2E-DRAW-CASE',
+  student: {
+    studentId: 'SVDRAW6',
+    email: 'student6@e2e.test',
+    password: 'student2026',
+    fullName: 'Draw Class Student',
+  },
+};
+
+const drawStudent = await auth.createUser({
+  email: DRAW.student.email,
+  password: DRAW.student.password,
+  displayName: DRAW.student.fullName,
+});
+await auth.setCustomUserClaims(drawStudent.uid, { role: 'student', preferredLanguage: 'en' });
+await db.collection('users').doc(drawStudent.uid).set({
+  uid: drawStudent.uid,
+  studentId: DRAW.student.studentId,
+  fullName: DRAW.student.fullName,
+  email: DRAW.student.email,
+  globalRole: 'student',
+  preferredLanguage: 'en',
+  status: 'active',
+  createdAt: FieldValue.serverTimestamp(),
+  updatedAt: FieldValue.serverTimestamp(),
+});
+await db.collection('studentIdIndex').doc(DRAW.student.studentId).set({
+  uid: drawStudent.uid,
+  studentId: DRAW.student.studentId,
+  createdAt: FieldValue.serverTimestamp(),
+});
+
+await db
+  .collection('classes')
+  .doc(DRAW.classId)
+  .set({
+    id: DRAW.classId,
+    classCode: DRAW.classCode,
+    className: 'Draw by lot class',
+    courseId: DRAW.courseId,
+    semesterId: 'E2E-DRAW-SEM',
+    lecturerIds: ['e2e-draw-lecturer'],
+    language: 'en',
+    presentationPolicyId: 'ecom-2026-standard',
+    presentationPolicyVersion: '2026.1',
+    joinMode: 'code',
+    caseSelection: 'groups_choose',
+    groupsPerCase: 1,
+    studentCount: 1,
+    status: 'active',
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+await db
+  .collection('classEnrollments')
+  .doc(`${DRAW.classId}__${DRAW.student.studentId}`)
+  .set({
+    id: `${DRAW.classId}__${DRAW.student.studentId}`,
+    classId: DRAW.classId,
+    studentId: DRAW.student.studentId,
+    studentUid: drawStudent.uid,
+    fullName: DRAW.student.fullName,
+    email: DRAW.student.email,
+    status: 'active',
+    joinedVia: 'import',
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+for (const [id, name, count] of [
+  [DRAW.groupId, 'Draw Group 1', 1],
+  ['E2E-DRAW-G2', 'Draw Group 2', 0],
+]) {
+  await db
+    .collection('groups')
+    .doc(id)
+    .set({
+      id,
+      groupCode: id.slice(-2),
+      groupName: name,
+      classId: DRAW.classId,
+      maxMembers: 6,
+      memberCount: count,
+      formationMode: 'lecturer_assignment',
+      locked: false,
+      status: 'forming',
+    });
+}
+await db
+  .collection('groupMembers')
+  .doc(`${DRAW.classId}__${drawStudent.uid}`)
+  .set({
+    id: `${DRAW.classId}__${drawStudent.uid}`,
+    groupId: DRAW.groupId,
+    classId: DRAW.classId,
+    studentUid: drawStudent.uid,
+    studentId: DRAW.student.studentId,
+    fullName: DRAW.student.fullName,
+    roleIds: [],
+    isLeader: false,
+  });
+await db.collection('caseStudies').doc(DRAW.caseId).set({
+  id: DRAW.caseId,
+  caseCode: 'DRAW01',
+  title: 'Shopee Vietnam',
+  courseId: DRAW.courseId,
+  language: 'en',
+  status: 'published',
+  currentVersionId: 'v1',
+  attachments: [],
+});
+await db
+  .collection('caseClaims')
+  .doc(`${DRAW.classId}__${DRAW.caseId}`)
+  .set({
+    id: `${DRAW.classId}__${DRAW.caseId}`,
+    classId: DRAW.classId,
+    caseStudyId: DRAW.caseId,
+    groupId: DRAW.groupId,
+    claimedByUid: drawStudent.uid,
+    claimedByName: DRAW.student.fullName,
+    claimedAt: new Date().toISOString(),
+    slot: 1,
+  });
+
+console.log(`Seeded draw-by-lot class ${DRAW.classCode}`);

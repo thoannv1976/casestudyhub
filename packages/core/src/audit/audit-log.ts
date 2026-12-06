@@ -68,6 +68,7 @@ export const AUDIT_ACTIONS = [
   'group.small_merged',
   'submission.reminder_sent',
   'class.list_imported',
+  'class.policy_changed',
   'user.password_reset_requested',
 ] as const;
 

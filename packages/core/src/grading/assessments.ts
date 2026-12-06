@@ -18,6 +18,7 @@ import { gradableTarget } from './target';
 import { getCase } from '../cases/cases';
 import { currentVersions, listSubmissions } from '../submissions/submissions';
 import { listMembers } from '../groups/groups';
+import { projectTargetOf } from '../projects/projects';
 import type { SessionUser } from '../auth/types';
 
 /**
@@ -45,10 +46,24 @@ export async function getLecturerAssessment(
   return snapshot.exists ? parse(snapshot.data() as FirebaseFirestore.DocumentData) : null;
 }
 
-/** Whether the group's required work arrived after the deadline. */
+/**
+ * Whether the group's required work arrived after the deadline.
+ *
+ * Required work only. An optional document handed in late is still marked
+ * late where it is listed, but it does not cost the whole group the late
+ * penalty: nothing obliged them to hand it in at all.
+ */
 export async function groupSubmittedLate(assignmentId: string): Promise<boolean> {
+  const target = await gradableTarget(assignmentId);
+  const owed =
+    target.kind === 'group_project'
+      ? ((await projectTargetOf(assignmentId))?.deliverables ?? target.policy.projectDeliverables)
+      : target.policy.deliverables;
+  const required = new Set(owed.filter((item) => item.required).map((item) => item.id));
   const submissions = currentVersions(await listSubmissions(assignmentId));
-  return submissions.some((submission) => submission.isLate);
+  return submissions.some(
+    (submission) => submission.isLate && required.has(submission.deliverableId),
+  );
 }
 
 export interface SaveAssessmentInput {

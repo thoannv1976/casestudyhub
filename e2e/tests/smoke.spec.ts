@@ -3085,3 +3085,80 @@ test('a student asks for a password reset by student ID', async ({ page }) => {
   // The same words whether or not the account exists.
   await expect(page.getByTestId('alert-success')).toContainText('If an account matches');
 });
+
+/**
+ * A class that draws its presenting groups by lot (plan 06/12/2026, part B),
+ * seeded apart from the class above: one group has chosen its case, nothing
+ * is set yet.
+ */
+const DRAW_STUDENT = { email: 'student6@e2e.test', password: 'student2026' };
+
+test('the lecturer puts a draw class on its framework and sets every chosen case at once', async ({
+  page,
+}) => {
+  await signIn(page, ADMIN.email, ADMIN.password);
+  await page.goto('/en/teaching/E2E-DRAW-CLASS');
+
+  const panel = page.getByTestId('class-deadline-panel');
+  await panel
+    .locator('#classFramework')
+    .selectOption({ label: 'Presenters drawn by lot — presentation + YouTube video · 2026.1' });
+  await panel.getByRole('button', { name: 'Switch framework' }).click();
+  await expect(panel).toContainText('Every group must hand in: Presentation (PPT/PPTX/PDF file');
+  await expect(panel).toContainText('Presentation video (YouTube link)');
+  await expect(panel).toContainText('1/2 groups have chosen a case');
+
+  const deadline = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+  await panel
+    .locator('#classDeadline')
+    .fill(
+      new Date(deadline.getTime() - deadline.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16),
+    );
+  await panel.getByRole('button', { name: 'Set cases for the whole class' }).click();
+  await expect(panel).toContainText('Case set for 1 groups: Draw Group 1');
+  await expect(panel).toContainText('1 groups have not chosen a case: Draw Group 2');
+
+  // The framework is now frozen, and the tracking table names what is owed.
+  await expect(panel).toContainText('so its framework is fixed');
+  const manager = page.getByTestId('assignment-manager');
+  await expect(manager).toContainText('Not drawn yet');
+  await expect(manager).toContainText('0/1 groups have handed in every required item');
+  await expect(manager).toContainText('1 groups have no case set: Draw Group 2');
+  await expect(manager).toContainText(
+    'Still missing: Presentation (PPT/PPTX/PDF file, or a Google Slides, Canva… link), Presentation video (YouTube link)',
+  );
+});
+
+test('the group hands in its presentation as a link and its video on YouTube', async ({ page }) => {
+  await signIn(page, DRAW_STUDENT.email, DRAW_STUDENT.password);
+  await page.goto('/en/classes/E2E-DRAW-CLASS');
+
+  const deck = page.getByRole('listitem').filter({ hasText: 'Presentation (PPT/PPTX/PDF file' });
+  // A file or a link: both ways are offered.
+  await expect(deck.locator('input[type="file"]')).toHaveCount(1);
+  await deck.locator('input[name="url"]').fill('https://docs.google.com/presentation/d/e2e/edit');
+  await deck.getByRole('button', { name: 'Submit link' }).click();
+  await expect(page.getByTestId('alert-success')).toContainText('version 1');
+  await expect(deck).toContainText('docs.google.com');
+
+  const video = page.getByRole('listitem').filter({ hasText: 'Presentation video (YouTube link)' });
+  await expect(video.locator('input[type="file"]')).toHaveCount(0);
+  await video.locator('input[name="url"]').fill('https://vimeo.com/123456');
+  await video.getByRole('button', { name: 'Submit link' }).click();
+  await expect(page.getByTestId('alert-error')).toContainText('not a link to a YouTube video');
+
+  await video.locator('input[name="url"]').fill('https://youtu.be/dQw4w9WgXcQ');
+  await video.getByRole('button', { name: 'Submit link' }).click();
+  await expect(page.getByTestId('alert-success')).toContainText('version 1');
+  await expect(video).toContainText('youtu.be');
+});
+
+test('the lecturer sees the draw group has handed in everything required', async ({ page }) => {
+  await signIn(page, ADMIN.email, ADMIN.password);
+  await page.goto('/en/teaching/E2E-DRAW-CLASS');
+  const manager = page.getByTestId('assignment-manager');
+  await expect(manager).toContainText('1/1 groups have handed in every required item');
+  await expect(manager).not.toContainText('Still missing');
+});

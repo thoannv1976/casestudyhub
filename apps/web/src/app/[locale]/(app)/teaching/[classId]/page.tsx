@@ -27,6 +27,8 @@ import {
   listCourses,
   listClassesOfLecturer,
   listAllClasses,
+  listPolicies,
+  policyOfClass,
 } from '@casestudyhub/core';
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
 import { Badge, Card, CardTitle } from '@/components/ui/card';
@@ -43,6 +45,7 @@ import { StaffManager } from './staff-manager';
 import { MoodlePanel } from './moodle-panel';
 import { GroupTools } from './group-tools';
 import { CloneClassForm } from './clone-class-form';
+import { ClassDeadlinePanel } from './class-deadline-panel';
 
 export const dynamic = 'force-dynamic';
 
@@ -157,6 +160,19 @@ export default async function ClassDetailPage({
         }),
       )
     : [];
+
+  // The framework decides what every group hands in; a class that draws its
+  // presenters by lot sets one deadline for everybody from the cases chosen.
+  const [frameworks, classPolicy] = await Promise.all([listPolicies(), policyOfClass(classId)]);
+  const classDeadlines = assignments
+    .filter((assignment) => assignment.fixedDeadline)
+    .map((assignment) => assignment.submissionDeadline)
+    .sort();
+  const claimedGroups = new Set(
+    claims
+      .filter((claim) => groups.some((group) => group.id === claim.groupId))
+      .map((claim) => claim.groupId),
+  ).size;
 
   // Only when the class is reachable from Moodle: a panel about a connection
   // that does not exist would only raise questions.
@@ -340,6 +356,29 @@ export default async function ClassDetailPage({
       </Card>
 
       <Card>
+        <CardTitle>{tAssignments('classDeadlineTitle')}</CardTitle>
+        <div className="mt-4">
+          <ClassDeadlinePanel
+            classId={classId}
+            frameworks={frameworks.map((policy) => ({
+              policyId: policy.id,
+              version: policy.version,
+              nameKey: policy.nameKey,
+            }))}
+            current={{ policyId: classPolicy.id, version: classPolicy.version }}
+            locked={assignments.length > 0}
+            currentDeadline={classDeadlines.at(-1) ?? null}
+            required={classPolicy.deliverables
+              .filter((item) => item.required)
+              .map((item) => item.key)}
+            claimedGroups={claimedGroups}
+            groupCount={groups.length}
+            groupNames={Object.fromEntries(groups.map((group) => [group.id, group.groupName]))}
+          />
+        </div>
+      </Card>
+
+      <Card>
         <CardTitle>{tAssignments('title')}</CardTitle>
         <div className="mt-4">
           <AssignmentManager
@@ -350,6 +389,12 @@ export default async function ClassDetailPage({
             assignments={assignments}
             submissionsByAssignment={submissionsByAssignment}
             progressByAssignment={progressByAssignment}
+            deliverableKeys={Object.fromEntries(
+              frameworks.map((policy) => [
+                `${policy.id}@@${policy.version}`,
+                Object.fromEntries(policy.deliverables.map((item) => [item.id, item.key])),
+              ]),
+            )}
           />
         </div>
       </Card>

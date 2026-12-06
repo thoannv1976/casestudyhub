@@ -31,6 +31,7 @@ export const FORMAT_MIME_TYPES: Readonly<Record<DeliverableFormat, readonly stri
   IMAGE: ['image/png', 'image/jpeg', 'image/webp'],
   LINK: [],
   FORM: [],
+  YOUTUBE: [],
 };
 
 export const FORMAT_EXTENSIONS: Readonly<Record<DeliverableFormat, readonly string[]>> = {
@@ -40,6 +41,7 @@ export const FORMAT_EXTENSIONS: Readonly<Record<DeliverableFormat, readonly stri
   IMAGE: ['.png', '.jpg', '.jpeg', '.webp'],
   LINK: [],
   FORM: [],
+  YOUTUBE: [],
 };
 
 /**
@@ -153,11 +155,52 @@ export function hostOfLink(url: string): string | null {
   }
 }
 
+/** Whether a deliverable can be handed in as a link of any kind. */
+export function acceptsLink(formats: readonly DeliverableFormat[]): boolean {
+  return formats.includes('LINK') || formats.includes('YOUTUBE');
+}
+
+/** Whether a deliverable can be handed in as a file. */
+export function acceptsFile(formats: readonly DeliverableFormat[]): boolean {
+  return formats.some((format) => FORMAT_MIME_TYPES[format].length > 0);
+}
+
+const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+
+/**
+ * The id of the one YouTube video a link points at, or null.
+ *
+ * The forms a student actually pastes: watch?v=, youtu.be/, shorts/, live/ and
+ * embed/, on www., m. or music. hosts. A channel, a playlist on its own or a
+ * search page is not one video, so it is refused here rather than failing in
+ * front of the class.
+ */
+export function youtubeVideoId(url: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url.trim());
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'https:') return null;
+  const host = parsed.hostname.toLowerCase().replace(/^(www|m|music)\./, '');
+
+  let candidate: string | null = null;
+  if (host === 'youtu.be') {
+    candidate = parsed.pathname.split('/')[1] ?? null;
+  } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    const [first, second] = parsed.pathname.split('/').filter(Boolean);
+    if (first === 'watch') candidate = parsed.searchParams.get('v');
+    else if (first && ['shorts', 'live', 'embed', 'v'].includes(first)) candidate = second ?? null;
+  }
+  return candidate && YOUTUBE_ID.test(candidate) ? candidate : null;
+}
+
 export function validateLink(
   url: string,
   allowedFormats: readonly DeliverableFormat[],
 ): UploadProblem | null {
-  if (!allowedFormats.includes('LINK')) {
+  if (!acceptsLink(allowedFormats)) {
     return { messageKey: 'errors.deliverableIsNotALink' };
   }
   if (url.trim().length > 2000) return { messageKey: 'errors.linkTooLong' };
@@ -165,6 +208,11 @@ export function validateLink(
   // http, a bare domain or a file:// path all fail here, and they should: a
   // link a class will open for years has to be one a browser can open safely.
   if (!hostOfLink(url)) return { messageKey: 'errors.linkNotHttps' };
+
+  // Only a YouTube video will do, and this address is not one.
+  if (!allowedFormats.includes('LINK') && !youtubeVideoId(url)) {
+    return { messageKey: 'errors.linkNotYoutube' };
+  }
 
   return null;
 }

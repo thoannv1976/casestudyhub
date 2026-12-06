@@ -1,6 +1,15 @@
 # Kế hoạch 06/12/2026 — Thuyết trình bốc thăm, khán giả chấm điểm, đăng nhập hai cách
 
-Trạng thái: **chờ chủ dự án duyệt**. Chưa sửa dòng code nào.
+Trạng thái: **đã duyệt 06/12/2026** với mọi đề xuất mặc định. Đợt 1 (phần A) đã lên
+production 07/12/2026 (revision `casestudyhub-web-00033-pch`). Đợt 2 (phần B) đã code xong.
+
+Đợt 2 làm đúng như phần B, với hai cách hiện thực cần biết:
+
+- Bộ tài liệu nộp mới là một **khung dựng sẵn thứ hai** (`ecom-2026-draw` 2026.1, "Lớp bốc thăm
+  thuyết trình"), cùng rubric và luật chấm với khung chuẩn. Giảng viên đổi khung cho lớp ở thẻ
+  "Khung đánh giá và hạn nộp chung của lớp" — chỉ khi lớp chưa giao case nào.
+- Mục "Bài thuyết trình" giữ mã nội bộ `slides-pdf` để phòng thuyết trình và AI nhận ra nó là
+  slide mà không cần sửa thêm. Mục video chỉ nhận link tới **một** video YouTube.
 
 ## Cách lớp sẽ chạy (theo yêu cầu)
 

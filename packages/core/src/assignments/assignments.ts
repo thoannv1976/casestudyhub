@@ -120,6 +120,16 @@ export async function createAssignment(
   return ref.id;
 }
 
+/**
+ * Soonest first: by presentation date where there is one, by deadline where
+ * the day has not been drawn yet.
+ */
+function bySchedule(a: Assignment, b: Assignment): number {
+  return (a.presentationDate ?? a.submissionDeadline).localeCompare(
+    b.presentationDate ?? b.submissionDeadline,
+  );
+}
+
 function parseAssignments(docs: FirebaseFirestore.QueryDocumentSnapshot[]): Assignment[] {
   return docs
     .map((doc) => assignmentSchema.safeParse(doc.data()))
@@ -132,9 +142,7 @@ export async function listAssignments(classId: string): Promise<Assignment[]> {
     .collection(COLLECTIONS.assignments)
     .where('classId', '==', classId)
     .get();
-  return parseAssignments(snapshot.docs).sort((a, b) =>
-    a.presentationDate.localeCompare(b.presentationDate),
-  );
+  return parseAssignments(snapshot.docs).sort(bySchedule);
 }
 
 /**
@@ -149,9 +157,7 @@ export async function listAssignmentsOfGroup(groupId: string): Promise<Assignmen
     .collection(COLLECTIONS.assignments)
     .where('groupId', '==', groupId)
     .get();
-  return parseAssignments(snapshot.docs).sort((a, b) =>
-    a.presentationDate.localeCompare(b.presentationDate),
-  );
+  return parseAssignments(snapshot.docs).sort(bySchedule);
 }
 
 export async function getAssignment(assignmentId: string): Promise<Assignment | null> {
@@ -262,7 +268,11 @@ export async function reschedulePresentation(
 
   const policy = await policyOfAssignment(assignment);
   const presentationDate = new Date(presentationMs).toISOString();
-  const submissionDeadline = new Date(submissionDeadlineFor(presentationMs, policy)).toISOString();
+  // A class-wide deadline was the lecturer's own decision for everybody, so a
+  // date given to one group does not move it.
+  const submissionDeadline = assignment.fixedDeadline
+    ? assignment.submissionDeadline
+    : new Date(submissionDeadlineFor(presentationMs, policy)).toISOString();
   if (presentationDate === assignment.presentationDate) {
     throw new AppError('VALIDATION_FAILED', 'errors.nothingToUpdate');
   }

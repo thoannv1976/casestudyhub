@@ -76,7 +76,8 @@
     "deadlineValue": "{hours} hours before the session",
     "marking": "Marking",
     "markingValue": "{team}% team + {individual}% individual",
-    "range": "{min}–{max}"
+    "range": "{min}–{max}",
+    "ecom2026Draw": "Presenters drawn by lot — presentation + YouTube video"
   },
   "roles": {
     "contextSetter": {
@@ -139,10 +140,11 @@
     "referenceList": "Reference list",
     "aiUsageDisclosure": "AI usage disclosure",
     "caseAnalysisReport": "Case analysis report",
-    "presentationVideo": "Presentation video (link)",
+    "presentationVideo": "Presentation video (YouTube link)",
     "projectPitchDeck": "Pitch deck (12–15 slides, PDF or PPTX)",
     "projectReport": "Project report (20–30 pages)",
-    "projectVideo": "Team video (3–5 minutes, as a link)"
+    "projectVideo": "Team video (3–5 minutes, as a link)",
+    "presentationDeck": "Presentation (PPT/PPTX/PDF file, or a Google Slides, Canva… link)"
   },
   "slides": {
     "cover": "Cover: case, team, members and roles",
@@ -359,7 +361,10 @@
     "importEmailHasOtherStudentId": "This e-mail already has an account under another student ID",
     "importGroupTooLarge": "The group would exceed 12 members; not placed",
     "importGroupCaseConflict": "Lines of the same group give different cases",
-    "importCaseNotFound": "No case with this code in the class's case set"
+    "importCaseNotFound": "No case with this code in the class's case set",
+    "linkNotYoutube": "That is not a link to a YouTube video. Paste a link like https://www.youtube.com/watch?v=… or https://youtu.be/…",
+    "deadlineInPast": "Choose a deadline in the future.",
+    "policyLockedByAssignments": "Cases have already been set for this class, so its framework can no longer change."
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -740,7 +745,14 @@
     "rescheduled": "Presentation moved. The submission deadline moved with it.",
     "lateOne": "late",
     "classCases": "Cases of this class",
-    "otherCases": "Other cases in the library"
+    "otherCases": "Other cases in the library",
+    "classDeadlineTitle": "Class framework and shared deadline",
+    "notDrawnYet": "Not drawn yet",
+    "stillMissing": "Still missing: {items}",
+    "completeCount": "{complete}/{total} groups have handed in every required item",
+    "notSetGroups": "{count} groups have no case set",
+    "deadlineStays": "The class-wide deadline stays as it is; it does not follow this date.",
+    "rescheduledKeepDeadline": "Presentation date changed. The class-wide deadline stays as it was."
   },
   "workspace": {
     "title": "Your group's work",
@@ -759,7 +771,18 @@
     "externalLink": "leaves this site",
     "submitLink": "Submit link",
     "linkFor": "Link for {deliverable}",
-    "powerPointNote": "The model can only read the words in a .pptx — charts, screenshots and numbers inside a picture are lost. Hand in a PDF as well and it reads the whole thing."
+    "powerPointNote": "The model can only read the words in a .pptx — charts, screenshots and numbers inside a picture are lost. Hand in a PDF as well and it reads the whole thing.",
+    "formatNames": {
+      "PDF": "PDF",
+      "PPTX": "PowerPoint",
+      "DOCX": "Word",
+      "IMAGE": "Image",
+      "LINK": "Link",
+      "FORM": "Form",
+      "YOUTUBE": "YouTube link"
+    },
+    "linkPlaceholder": "https://docs.google.com/presentation/… or a Canva, OneDrive link",
+    "orUploadFile": "Or upload a file:"
   },
   "session": {
     "boardTitle": "Presentations",
@@ -1065,7 +1088,8 @@
       "assignmentRescheduled": "Your group’s presentation has moved to {presentation, date, medium} at {presentation, time, short}. The new submission deadline is {deadline, date, medium} at {deadline, time, short}.",
       "gradeProjectPublished": "Your mark for the class group project has been published.",
       "questionAnswered": "Your question now has an answer settled by the lecturer.",
-      "submissionReminder": "Reminder from your lecturer: your group is still missing {missing} required items for {kind, select, group_project {the group project} other {{case}}}. Due {deadline, time, short} on {deadline, date, medium}."
+      "submissionReminder": "Reminder from your lecturer: your group is still missing {missing} required items for {kind, select, group_project {the group project} other {{case}}}. Due {deadline, time, short} on {deadline, date, medium}.",
+      "assignmentDeadlineChanged": "Your group’s submission deadline is now {deadline, date, medium} at {deadline, time, short}."
     }
   },
   "framework": {
@@ -1594,5 +1618,26 @@
     "movedRolesCleared": "Moved group; previous presentation roles cleared",
     "caseNeedsGroup": "Case given without a group — case ignored",
     "groupHasOtherCase": "The group already holds another case; left unchanged"
+  },
+  "classDeadline": {
+    "frameworkTitle": "Class framework",
+    "frameworkNow": "This class runs under:",
+    "requiredNow": "Every group must hand in: {items}.",
+    "frameworkPick": "Switch to",
+    "frameworkHint": "The framework decides what groups hand in. It can only change while no case is set.",
+    "frameworkSave": "Switch framework",
+    "frameworkChanged": "The class framework has changed.",
+    "frameworkLocked": "Cases have been set for this class, so its framework is fixed.",
+    "deadlineTitle": "Set every group’s case, with one deadline",
+    "deadlineBody": "For a class that draws its presenting groups by lot: each group is set the case it chose, with no presentation date and one shared deadline. Press again after a group chooses late, or to change the shared deadline.",
+    "claimedCount": "{claimed}/{total} groups have chosen a case",
+    "deadlineNow": "current deadline {when}",
+    "deadlineLabel": "Shared deadline",
+    "assignAll": "Set cases for the whole class",
+    "assignAgain": "Update the deadline and set new choices",
+    "resultCreated": "Case set for {count} groups",
+    "resultMoved": "Deadline changed for {count} groups.",
+    "resultUnchanged": "{count} groups were already set and stay as they were.",
+    "resultWithoutCase": "{count} groups have not chosen a case"
   }
 }

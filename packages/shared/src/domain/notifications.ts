@@ -18,6 +18,8 @@ export const NOTIFICATION_KINDS = [
   'assignment.created',
   /** The lecturer moved the presentation, which moves the deadline with it. */
   'assignment.rescheduled',
+  /** The lecturer changed the class-wide submission deadline. */
+  'assignment.deadlineChanged',
   /** The lecturer let you into a class you asked to join. */
   'enrollment.approved',
   /** The presenting group chose your question to answer aloud. */

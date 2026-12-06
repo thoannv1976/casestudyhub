@@ -2,7 +2,13 @@
 
 import { useRef, useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
-import { isPowerPoint, type Deliverable, type Submission } from '@casestudyhub/shared';
+import {
+  acceptsFile,
+  acceptsLink,
+  isPowerPoint,
+  type Deliverable,
+  type Submission,
+} from '@casestudyhub/shared';
 import { useRouter } from '@/i18n/navigation';
 import { Alert, Button, Input } from '@/components/ui/form';
 import { Badge } from '@/components/ui/card';
@@ -164,7 +170,9 @@ export function GroupWorkspace({
                       </span>
                     ) : null}
                   </h3>
-                  <p className="text-muted mt-1 text-xs">{deliverable.formats.join(' / ')}</p>
+                  <p className="text-muted mt-1 text-xs">
+                    {deliverable.formats.map((item) => t(`formatNames.${item}`)).join(' / ')}
+                  </p>
                   {/* Said where the choice is made, not afterwards: a .pptx is
                       stored fine, but only its words can be read back. */}
                   {isPowerPoint(current?.contentType) ? (
@@ -212,7 +220,9 @@ export function GroupWorkspace({
                 </ul>
               ) : null}
 
-              {canSubmit && deliverable.formats.includes('LINK') ? (
+              {/* A deliverable that takes a file or a link offers both: the
+                  presentation can be a .pptx or a Google Slides address. */}
+              {canSubmit && acceptsLink(deliverable.formats) ? (
                 <form
                   className="mt-3 flex flex-wrap gap-2"
                   onSubmit={(event) => {
@@ -228,7 +238,11 @@ export function GroupWorkspace({
                     name="url"
                     type="url"
                     required
-                    placeholder="https://www.youtube.com/watch?v=…"
+                    placeholder={
+                      deliverable.formats.includes('LINK')
+                        ? t('linkPlaceholder')
+                        : 'https://www.youtube.com/watch?v=…'
+                    }
                     aria-label={t('linkFor', {
                       deliverable: tDeliverables(deliverable.key.replace('deliverables.', '')),
                     })}
@@ -238,7 +252,11 @@ export function GroupWorkspace({
                     {t('submitLink')}
                   </Button>
                 </form>
-              ) : canSubmit ? (
+              ) : null}
+              {canSubmit && acceptsLink(deliverable.formats) && acceptsFile(deliverable.formats) ? (
+                <p className="text-muted mt-2 text-xs">{t('orUploadFile')}</p>
+              ) : null}
+              {canSubmit && acceptsFile(deliverable.formats) ? (
                 <input
                   ref={(element) => {
                     inputs.current[deliverable.id] = element;

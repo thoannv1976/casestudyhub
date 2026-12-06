@@ -20,6 +20,7 @@ export * from './case-selection/case-selection';
 export * from './case-selection/case-set';
 export * from './cases/cases';
 export * from './assignments/assignments';
+export * from './assignments/class-deadline';
 export * from './projects/projects';
 export * from './submissions/submissions';
 export * from './submissions/reminders';

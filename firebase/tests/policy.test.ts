@@ -326,9 +326,14 @@ describe('the outcome mapping travels with the framework', () => {
 });
 
 describe('the list of frameworks', () => {
-  it('holds the built-in default even before anything has been written', async () => {
+  it('holds the built-in frameworks even before anything has been written', async () => {
     const policies = await listPolicies();
-    expect(policies.map((policy) => policy.version)).toEqual([base.version]);
+    // The standard framework and the one for a class that draws its
+    // presenters by lot (plan 06/12/2026, part B).
+    expect(policies.map((policy) => `${policy.id}@${policy.version}`)).toEqual([
+      'ecom-2026-draw@2026.1',
+      `${base.id}@${base.version}`,
+    ]);
   });
 
   it('puts the newest version of a framework first', async () => {

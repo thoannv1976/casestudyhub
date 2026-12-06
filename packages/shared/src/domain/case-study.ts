@@ -202,9 +202,20 @@ export const assignmentSchema = z.object({
   policyId: z.string().min(1),
   policyVersion: z.string().min(1),
   rubricVersion: z.string().min(1),
-  /** ISO timestamps written from the server clock, never from the client. */
-  presentationDate: z.string().min(1),
+  /**
+   * ISO timestamps written from the server clock, never from the client.
+   *
+   * No presentation date on a case set for a class that draws its presenters
+   * by lot: nobody knows the day until the group is drawn.
+   */
+  presentationDate: z.string().min(1).optional(),
   submissionDeadline: z.string().min(1),
+  /**
+   * The deadline is the class's own, set by the lecturer for everybody at
+   * once, rather than derived from a presentation date. Giving such a case a
+   * date later does not move it.
+   */
+  fixedDeadline: z.boolean().optional(),
   status: assignmentStatusSchema,
 });
 export type Assignment = z.infer<typeof assignmentSchema>;

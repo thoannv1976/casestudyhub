@@ -1,6 +1,8 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import {
   COLLECTIONS,
+  BUILT_IN_POLICIES,
+  builtInPolicy,
   hasPermission,
   DEFAULT_PRESENTATION_POLICY,
   presentationPolicySchema,
@@ -56,12 +58,10 @@ export async function getPolicy(policyId: string, version: string): Promise<Pres
   const cached = cache.get(key);
   if (cached) return cached;
 
-  if (
-    policyId === DEFAULT_PRESENTATION_POLICY.id &&
-    version === DEFAULT_PRESENTATION_POLICY.version
-  ) {
-    cache.set(key, DEFAULT_PRESENTATION_POLICY);
-    return DEFAULT_PRESENTATION_POLICY;
+  const builtIn = builtInPolicy(policyId, version);
+  if (builtIn) {
+    cache.set(key, builtIn);
+    return builtIn;
   }
 
   const snapshot = await getDb().collection(COLLECTIONS.policies).doc(key).get();
@@ -118,14 +118,13 @@ export async function listPolicies(): Promise<PresentationPolicy[]> {
     .filter((parsed) => parsed.success)
     .map((parsed) => parsed.data);
 
-  // The built-in default is a version like any other, and on a fresh project
-  // it is the only one there is.
-  const hasDefault = stored.some(
-    (policy) =>
-      policy.id === DEFAULT_PRESENTATION_POLICY.id &&
-      policy.version === DEFAULT_PRESENTATION_POLICY.version,
+  // The built-in frameworks are versions like any other, and on a fresh
+  // project they are the only ones there are.
+  const missing = BUILT_IN_POLICIES.filter(
+    (builtIn) =>
+      !stored.some((policy) => policy.id === builtIn.id && policy.version === builtIn.version),
   );
-  const all = hasDefault ? stored : [DEFAULT_PRESENTATION_POLICY, ...stored];
+  const all = [...missing, ...stored];
 
   return all.sort(
     (a, b) =>
@@ -183,12 +182,9 @@ export async function savePolicyVersion(
     throw new AppError('FORBIDDEN', 'errors.policyNotYoursToVersion');
   }
 
-  // The built-in seed is the one version the platform ships with; overwriting
-  // it would change the rules under every class created before this feature.
-  if (
-    policy.id === DEFAULT_PRESENTATION_POLICY.id &&
-    policy.version === DEFAULT_PRESENTATION_POLICY.version
-  ) {
+  // The built-in versions ship with the platform; overwriting one would
+  // change the rules under every class stamped with it.
+  if (builtInPolicy(policy.id, policy.version)) {
     throw new AppError('CONFLICT', 'errors.policyVersionExists');
   }
 
