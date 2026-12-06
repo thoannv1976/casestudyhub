@@ -64,6 +64,31 @@ export async function signInAndStartSession(email: string, password: string): Pr
 }
 
 /**
+ * Sign-in with a student code. The server finds the address behind the code
+ * and sets the session cookie itself, so the browser never learns which
+ * e-mail belongs to which student code.
+ */
+export async function signInWithStudentIdAndStartSession(
+  studentId: string,
+  password: string,
+): Promise<void> {
+  const response = await fetch('/api/auth/student-sign-in', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ studentId, password }),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.error?.messageKey ?? 'errors.unexpected');
+  }
+}
+
+/** Whether what was typed in the sign-in box is an e-mail address. */
+export function looksLikeEmail(identifier: string): boolean {
+  return identifier.includes('@');
+}
+
+/**
  * Sign-in from Moodle: the server checked UniGame Hub's ticket and returned a
  * custom token for the matching account. Exchanged for the same session
  * cookie as a password sign-in, so nothing downstream can tell them apart.

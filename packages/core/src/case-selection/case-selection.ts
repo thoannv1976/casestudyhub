@@ -223,11 +223,51 @@ function placeAlreadyTaken(error: unknown): boolean {
   return code === 6 || code === 'already-exists' || /ALREADY_EXISTS/.test(String(error));
 }
 
+/**
+ * A lecturer records the case a group already chose elsewhere - in class, by
+ * email, on a spreadsheet - when the class list is imported.
+ *
+ * Same places and the same refusals as a group's own claim, with one
+ * difference: the claiming window does not apply. The window stops groups
+ * changing their minds after a date; it was never meant to stop the lecturer
+ * writing down what was decided.
+ */
+export async function placeClaimForGroup(
+  actor: SessionUser,
+  classId: string,
+  groupId: string,
+  caseStudyId: string,
+  now = Date.now(),
+): Promise<CaseClaim> {
+  const claimant = { uid: actor.uid, groupId, name: actor.email || actor.uid };
+
+  let claim: CaseClaim | null = null;
+  for (let attempt = 0; claim === null; attempt += 1) {
+    try {
+      claim = await claimFreePlace(classId, caseStudyId, claimant, now, { ignoreWindow: true });
+    } catch (error) {
+      if (!placeAlreadyTaken(error) || attempt >= MAX_GROUPS_PER_CASE) throw error;
+    }
+  }
+
+  await writeAuditLog({
+    action: 'case.claimed',
+    actorUid: actor.uid,
+    actorRole: actor.role,
+    target: `${COLLECTIONS.caseClaims}/${claim.id}`,
+    classId,
+    after: { caseStudyId, groupId, slot: claim.slot, byLecturer: true },
+  });
+
+  return claim;
+}
+
 async function claimFreePlace(
   classId: string,
   caseStudyId: string,
   claimant: { uid: string; groupId: string; name: string },
   now: number,
+  options: { ignoreWindow?: boolean } = {},
 ): Promise<CaseClaim> {
   const db = getDb();
   const classRef = db.collection(COLLECTIONS.classes).doc(classId);
@@ -243,8 +283,10 @@ async function claimFreePlace(
     const details = classSchema.safeParse(classSnapshot.data());
     if (!details.success) throw new AppError('INTERNAL', 'errors.unexpected');
 
-    const window = caseClaimWindow(details.data, now);
-    if (!window.open) throw new AppError('POLICY_VIOLATION', window.messageKey);
+    if (!options.ignoreWindow) {
+      const window = caseClaimWindow(details.data, now);
+      if (!window.open) throw new AppError('POLICY_VIOLATION', window.messageKey);
+    }
 
     if (!study.exists) throw new AppError('NOT_FOUND', 'errors.caseNotFound');
     // A draft case is not offered to students anywhere else either.

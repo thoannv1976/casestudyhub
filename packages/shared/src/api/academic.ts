@@ -147,6 +147,17 @@ export const importedStudentSchema = z.object({
 export type ImportedStudent = z.infer<typeof importedStudentSchema>;
 
 /**
+ * One line of a class list: the student, and optionally the group they are in
+ * and the case that group works on. Group and case are optional because a
+ * list made before groups formed is still a list worth importing.
+ */
+export const importedClassRowSchema = importedStudentSchema.extend({
+  group: z.string().trim().max(60, 'errors.importGroupInvalid').optional(),
+  caseCode: z.string().trim().max(32, 'errors.importCaseInvalid').optional(),
+});
+export type ImportedClassRow = z.infer<typeof importedClassRowSchema>;
+
+/**
  * Schemas with `.default()` have a different input and output type: a form
  * binds to the input (the field may be absent), a service receives the output
  * (the default has been applied). Both are exported so neither side has to

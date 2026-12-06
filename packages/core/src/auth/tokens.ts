@@ -51,7 +51,11 @@ export async function verifySessionCookie(cookie: string): Promise<SessionUser |
       email: decoded.email ?? '',
       role,
       preferredLanguage: decoded.preferredLanguage,
-      mustChangePassword: decoded.mustChangePassword === true,
+      // A session opened from Moodle never used the temporary password, so
+      // it is not held up by it. The password still has to be changed before
+      // it works as a way in on its own: signing in with it directly carries
+      // no `viaLms`, and the change-password page follows as before.
+      mustChangePassword: decoded.mustChangePassword === true && decoded.viaLms !== true,
     };
   } catch {
     return null;

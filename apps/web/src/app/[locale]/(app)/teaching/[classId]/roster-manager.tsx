@@ -1,69 +1,23 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { ClassEnrollment } from '@casestudyhub/shared';
 import { useRouter } from '@/i18n/navigation';
 import { Alert, Button } from '@/components/ui/form';
-
-interface ImportPreview {
-  dryRun: boolean;
-  wouldImport?: number;
-  created?: number;
-  updated?: number;
-  skipped?: { studentId: string; messageKey: string }[];
-  problems?: { line: number; messageKey: string; value?: string }[];
-}
+import { ClassListImport } from './class-list-import';
 
 /**
- * Import runs in two steps on purpose: a dry run first, so the lecturer sees
- * how many rows would be created and which lines are wrong, and can fix the
- * file before anything is written.
+ * The class roster: importing the list, approving who asked to join, and
+ * removing who does not belong.
  */
 export function RosterManager({ classId, roster }: { classId: string; roster: ClassEnrollment[] }) {
   const t = useTranslations('roster');
   const tError = useTranslations();
   const router = useRouter();
-  const fileInput = useRef<HTMLInputElement>(null);
 
-  const [content, setContent] = useState<string | null>(null);
-  const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  async function send(dryRun: boolean, text: string) {
-    setBusy(true);
-    setErrorKey(null);
-    try {
-      const response = await fetch(`/api/classes/${classId}/import${dryRun ? '?dryRun=1' : ''}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/csv' },
-        body: text,
-      });
-      const body = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        setErrorKey(body?.error?.messageKey ?? 'errors.unexpected');
-        return;
-      }
-
-      setPreview(body);
-      if (!dryRun) {
-        setContent(null);
-        if (fileInput.current) fileInput.current.value = '';
-        router.refresh();
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function onFileChosen(file: File) {
-    const text = await file.text();
-    setContent(text);
-    setPreview(null);
-    await send(true, text);
-  }
 
   async function approve(enrollmentId: string) {
     setBusy(true);
@@ -117,60 +71,7 @@ export function RosterManager({ classId, roster }: { classId: string; roster: Cl
     <div className="space-y-6">
       {errorKey ? <Alert tone="error">{tError(errorKey)}</Alert> : null}
 
-      <div className="space-y-3">
-        <label htmlFor="roster-file" className="block text-sm font-medium">
-          {t('importLabel')}
-        </label>
-        <input
-          id="roster-file"
-          ref={fileInput}
-          type="file"
-          accept=".csv,text/csv,text/plain"
-          disabled={busy}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) void onFileChosen(file);
-          }}
-          className="file:bg-brand-600 block w-full text-sm file:mr-4 file:rounded-lg file:border-0 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white"
-        />
-        <p className="text-muted text-xs">{t('importHint')}</p>
-      </div>
-
-      {preview ? (
-        <div className="surface-card space-y-3 rounded-xl p-4 text-sm">
-          {preview.dryRun ? (
-            <>
-              <p className="font-medium">
-                {t('previewCount', { count: preview.wouldImport ?? 0 })}
-              </p>
-              {(preview.problems?.length ?? 0) > 0 ? (
-                <div>
-                  <p className="font-medium text-red-600 dark:text-red-400">
-                    {t('previewProblems', { count: preview.problems?.length ?? 0 })}
-                  </p>
-                  <ul className="text-muted mt-2 space-y-1">
-                    {preview.problems?.slice(0, 10).map((problem, index) => (
-                      <li key={`${problem.line}-${index}`}>
-                        {t('line', { line: problem.line })}: {tError(problem.messageKey)}
-                        {problem.value ? ` — ${problem.value}` : ''}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              {(preview.wouldImport ?? 0) > 0 && content ? (
-                <Button onClick={() => void send(false, content)} disabled={busy}>
-                  {t('confirmImport', { count: preview.wouldImport ?? 0 })}
-                </Button>
-              ) : null}
-            </>
-          ) : (
-            <p className="font-medium">
-              {t('imported', { created: preview.created ?? 0, updated: preview.updated ?? 0 })}
-            </p>
-          )}
-        </div>
-      ) : null}
+      <ClassListImport classId={classId} />
 
       {waiting.length > 0 ? (
         <div className="surface-card rounded-xl p-4">

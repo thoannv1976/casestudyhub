@@ -23,7 +23,7 @@ const STUDENT = { email: 'student2@e2e.test', password: 'student2026' };
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto('/en/login');
-  await page.locator('#email').fill(email);
+  await page.locator('#identifier').fill(email);
   await page.locator('#password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL(/\/(dashboard|change-password)/);

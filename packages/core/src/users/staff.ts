@@ -341,6 +341,28 @@ function temporaryPassword(): string {
   return `${pick(letters, 0, 8)}${pick(digits, 8, 3)}`;
 }
 
+/**
+ * One student account made from a list, on a temporary password the owner
+ * must replace at first sign-in. Shared by the administrator's account import
+ * and the lecturer's class-list import, so both make exactly the same thing.
+ */
+export async function createImportedStudentAccount(student: {
+  studentId: string;
+  fullName: string;
+  email: string;
+}): Promise<{ uid: string; temporaryPassword: string }> {
+  const password = temporaryPassword();
+  const { uid } = await registerStudent({
+    studentId: student.studentId,
+    fullName: student.fullName,
+    email: student.email,
+    password,
+    preferredLanguage: 'vi',
+  });
+  await markMustChangePassword(uid);
+  return { uid, temporaryPassword: password };
+}
+
 export interface ImportedAccount {
   studentId: string;
   fullName: string;
@@ -378,23 +400,14 @@ export async function importAccounts(
       continue;
     }
 
-    const password = temporaryPassword();
     if (options.dryRun) {
-      // The password shown in a preview is thrown away with it: the account is
-      // created on the real run, with a different one.
+      // No password in a preview: the account is created on the real run.
       outcome.created.push({ ...student, temporaryPassword: '' });
       continue;
     }
 
     try {
-      const { uid } = await registerStudent({
-        studentId: student.studentId,
-        fullName: student.fullName,
-        email: student.email,
-        password,
-        preferredLanguage: 'vi',
-      });
-      await markMustChangePassword(uid);
+      const { temporaryPassword: password } = await createImportedStudentAccount(student);
       outcome.created.push({ ...student, temporaryPassword: password });
     } catch (error) {
       outcome.skipped.push({

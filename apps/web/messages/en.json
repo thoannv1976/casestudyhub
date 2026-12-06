@@ -351,11 +351,19 @@
     "ltiRelinkHasGrades": "This class has already published marks for this Moodle course, so the course cannot move to another class (two cohorts would share one grade column).",
     "urlInvalid": "Enter an address starting with https://.",
     "reminderTooSoon": "This class was reminded in the last 12 hours. Wait a little before reminding again.",
-    "mergeSizeInvalid": "Choose from 1 to 6 members."
+    "mergeSizeInvalid": "Choose from 1 to 6 members.",
+    "importGroupInvalid": "Group name too long (60 characters at most).",
+    "importCaseInvalid": "Case code too long (32 characters at most).",
+    "importCodeAndEmailTwoAccounts": "The student ID and the e-mail belong to two different accounts. Check by hand; the app does not merge them.",
+    "importEmailNotStudent": "This e-mail is a lecturer or administrator account, not a student.",
+    "importEmailHasOtherStudentId": "This e-mail already has an account under another student ID",
+    "importGroupTooLarge": "The group would exceed 12 members; not placed",
+    "importGroupCaseConflict": "Lines of the same group give different cases",
+    "importCaseNotFound": "No case with this code in the class's case set"
   },
   "auth": {
     "signInTitle": "Sign in",
-    "signInSubtitle": "Use the account you registered with your student email.",
+    "signInSubtitle": "Sign in with your e-mail or student ID. Coming from Moodle needs no password.",
     "registerTitle": "Create a student account",
     "registerSubtitle": "Your student ID must match the one your faculty has on record.",
     "studentId": "Student ID",
@@ -374,7 +382,14 @@
     "goRegister": "Register",
     "goSignIn": "Sign in",
     "registeredHeading": "Account created",
-    "signedOut": "You have been signed out."
+    "signedOut": "You have been signed out.",
+    "identifier": "E-mail or student ID",
+    "forgotPassword": "Forgot your password?",
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "Enter your e-mail or student ID. A link to set a new password goes to the account's e-mail.",
+    "forgotSubmit": "Send reset e-mail",
+    "forgotSent": "If an account matches, a reset e-mail is on its way. Check your inbox (and Spam). Once the new password is set, come back to sign in.",
+    "backToSignIn": "Back to sign in"
   },
   "dashboard": {
     "welcome": "Welcome back, {name}",
@@ -1528,5 +1543,56 @@
     "deadlineHint": "Leave empty if not decided yet.",
     "creating": "Creating…",
     "submit": "Create the new cohort class"
+  },
+  "classImport": {
+    "title": "Import the class list",
+    "hint": "Columns: student ID, full name, e-mail (required); group, case (optional). Paste straight from Excel or choose a CSV file. Use the university e-mail so that Moodle and password sign-in reach the same account. Nothing is written until you import.",
+    "pasteLabel": "Paste the class list",
+    "pastePlaceholder": "Student ID\tFull name\tEmail\tGroup\tCase\nSV001\tNguyen Van A\ta@uni.edu\t1\tCASE01",
+    "fileLabel": "Choose a list file",
+    "createAccounts": "Create accounts (temporary password) for students who have none",
+    "preview": "Preview",
+    "working": "Working…",
+    "confirm": "Import {count} students",
+    "previewHeading": "Preview — nothing written yet:",
+    "doneHeading": "Imported:",
+    "sumAccounts": "Accounts: {created} new, {existing} existing.",
+    "sumEnrolled": "Class: {added} added, {already} already in, {pending} held places awaiting sign-up.",
+    "sumGroups": "Groups: {placed} placed, {moved} moved, {unchanged} unchanged.",
+    "groupsCreated": "New groups: {groups}",
+    "groupResized": "{group}: maximum size raised from {from} to {to}.",
+    "sumCases": "Cases: recorded for {claimed} groups.",
+    "problems": "{count} lines need attention:",
+    "line": "Line {line}",
+    "passwordsOnce": "{count} new accounts. Temporary passwords are shown ONCE — download them now to hand out. Signing in with a password the first time, students must change it.",
+    "downloadPasswords": "Download temporary passwords (CSV)",
+    "colLine": "Line",
+    "colStudent": "Student",
+    "colAccount": "Account",
+    "colGroup": "Group",
+    "colCase": "Case",
+    "colPassword": "Temporary password",
+    "colNotes": "Notes",
+    "account": {
+      "created": "New",
+      "existing": "Existing",
+      "none": "None yet"
+    },
+    "groupChange": {
+      "placed": "placed",
+      "moved": "moved",
+      "unchanged": "unchanged"
+    },
+    "caseChange": {
+      "claimed": "recorded",
+      "unchanged": "already held"
+    }
+  },
+  "importNotes": {
+    "emailDiffers": "This account uses another e-mail; a Moodle launch may land on a different account",
+    "noAccountNoGroup": "No account yet, so not placed in a group",
+    "movedRolesCleared": "Moved group; previous presentation roles cleared",
+    "caseNeedsGroup": "Case given without a group — case ignored",
+    "groupHasOtherCase": "The group already holds another case; left unchanged"
   }
 }

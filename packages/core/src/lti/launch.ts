@@ -265,7 +265,10 @@ export async function handleLtiLaunch(ctx: LaunchContext): Promise<LtiLaunchResu
     contextId: ctx.context.id,
   });
   const link = await db.collection(COLLECTIONS.ltiContexts).doc(contextKey).get();
-  const customToken = await getAdminAuth().createCustomToken(account.uid);
+  // `viaLms` rides along into the session: Moodle has just vouched for this
+  // person, so a temporary password from a class list need not be replaced
+  // before they can work (see `verifySessionCookie`).
+  const customToken = await getAdminAuth().createCustomToken(account.uid, { viaLms: true });
   const isStaff = account.role === 'lecturer' || account.role === 'admin';
 
   if (!link.exists) {

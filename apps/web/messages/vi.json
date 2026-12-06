@@ -351,11 +351,19 @@
     "ltiRelinkHasGrades": "Lớp này đã công bố điểm cho khoá Moodle hiện tại, nên không chuyển khoá sang lớp khác được (điểm hai khoá sẽ lẫn vào một cột).",
     "urlInvalid": "Hãy nhập đường dẫn bắt đầu bằng https://.",
     "reminderTooSoon": "Lớp vừa được nhắc trong 12 giờ qua. Hãy đợi thêm rồi nhắc lại.",
-    "mergeSizeInvalid": "Chọn từ 1 đến 6 thành viên."
+    "mergeSizeInvalid": "Chọn từ 1 đến 6 thành viên.",
+    "importGroupInvalid": "Tên nhóm quá dài (tối đa 60 ký tự).",
+    "importCaseInvalid": "Mã case quá dài (tối đa 32 ký tự).",
+    "importCodeAndEmailTwoAccounts": "Mã sinh viên và email thuộc hai tài khoản khác nhau. Cần kiểm tra tay, app không tự gộp.",
+    "importEmailNotStudent": "Email này là tài khoản giảng viên hoặc quản trị, không phải sinh viên.",
+    "importEmailHasOtherStudentId": "Email này đã có tài khoản với mã sinh viên khác",
+    "importGroupTooLarge": "Nhóm vượt 12 người, không xếp được",
+    "importGroupCaseConflict": "Các dòng của cùng một nhóm ghi case khác nhau",
+    "importCaseNotFound": "Không có case với mã này trong bộ case của lớp"
   },
   "auth": {
     "signInTitle": "Đăng nhập",
-    "signInSubtitle": "Dùng tài khoản bạn đã đăng ký bằng email sinh viên.",
+    "signInSubtitle": "Đăng nhập bằng email hoặc mã sinh viên. Vào từ Moodle thì không cần mật khẩu.",
     "registerTitle": "Tạo tài khoản sinh viên",
     "registerSubtitle": "Mã sinh viên phải trùng với mã trong danh sách của khoa.",
     "studentId": "Mã sinh viên",
@@ -374,7 +382,14 @@
     "goRegister": "Đăng ký",
     "goSignIn": "Đăng nhập",
     "registeredHeading": "Đã tạo tài khoản",
-    "signedOut": "Bạn đã đăng xuất."
+    "signedOut": "Bạn đã đăng xuất.",
+    "identifier": "Email hoặc mã sinh viên",
+    "forgotPassword": "Quên mật khẩu?",
+    "forgotTitle": "Đặt lại mật khẩu",
+    "forgotSubtitle": "Nhập email hoặc mã sinh viên. Thư có đường dẫn đặt mật khẩu mới sẽ gửi tới email của tài khoản.",
+    "forgotSubmit": "Gửi thư đặt lại mật khẩu",
+    "forgotSent": "Nếu có tài khoản khớp, thư đặt lại mật khẩu đã được gửi. Hãy xem hộp thư (cả mục Spam). Đặt mật khẩu xong thì quay lại trang đăng nhập.",
+    "backToSignIn": "Quay lại đăng nhập"
   },
   "dashboard": {
     "welcome": "Chào {name}",
@@ -1528,5 +1543,56 @@
     "deadlineHint": "Để trống nếu chưa định ngày.",
     "creating": "Đang tạo…",
     "submit": "Tạo lớp khoá mới"
+  },
+  "classImport": {
+    "title": "Nhập danh sách lớp",
+    "hint": "Các cột: mã sinh viên, họ tên, email (bắt buộc); nhóm, case (tuỳ chọn). Dán thẳng từ Excel hoặc chọn file CSV. Dùng đúng email trường để sinh viên vào từ Moodle và vào bằng mật khẩu là cùng một tài khoản. Chưa ghi gì cho tới khi bạn bấm nhập.",
+    "pasteLabel": "Dán danh sách lớp",
+    "pastePlaceholder": "MSSV\tHọ tên\tEmail\tNhóm\tCase\n2511150001\tNguyễn Văn A\ta@ftu.edu.vn\t1\tCASE01",
+    "fileLabel": "Chọn file danh sách",
+    "createAccounts": "Tạo tài khoản (mật khẩu tạm) cho sinh viên chưa có",
+    "preview": "Xem trước",
+    "working": "Đang xử lý…",
+    "confirm": "Nhập {count} sinh viên",
+    "previewHeading": "Xem trước — chưa ghi gì:",
+    "doneHeading": "Đã nhập xong:",
+    "sumAccounts": "Tài khoản: {created} tạo mới, {existing} đã có.",
+    "sumEnrolled": "Vào lớp: {added} mới, {already} đã ở trong lớp, {pending} giữ chỗ chờ đăng ký.",
+    "sumGroups": "Nhóm: {placed} xếp vào nhóm, {moved} chuyển nhóm, {unchanged} giữ nguyên.",
+    "groupsCreated": "Nhóm mới sẽ tạo: {groups}",
+    "groupResized": "{group}: nâng sĩ số tối đa từ {from} lên {to}.",
+    "sumCases": "Case: ghi nhận cho {claimed} nhóm.",
+    "problems": "{count} dòng cần xử lý:",
+    "line": "Dòng {line}",
+    "passwordsOnce": "{count} tài khoản mới. Mật khẩu tạm chỉ hiện MỘT lần này — hãy tải về ngay để phát cho sinh viên. Lần đầu đăng nhập bằng mật khẩu, sinh viên phải đổi mật khẩu.",
+    "downloadPasswords": "Tải danh sách mật khẩu tạm (CSV)",
+    "colLine": "Dòng",
+    "colStudent": "Sinh viên",
+    "colAccount": "Tài khoản",
+    "colGroup": "Nhóm",
+    "colCase": "Case",
+    "colPassword": "Mật khẩu tạm",
+    "colNotes": "Ghi chú",
+    "account": {
+      "created": "Tạo mới",
+      "existing": "Đã có",
+      "none": "Chưa có"
+    },
+    "groupChange": {
+      "placed": "xếp vào",
+      "moved": "chuyển sang",
+      "unchanged": "giữ nguyên"
+    },
+    "caseChange": {
+      "claimed": "ghi nhận",
+      "unchanged": "đã có"
+    }
+  },
+  "importNotes": {
+    "emailDiffers": "Tài khoản này dùng email khác; vào từ Moodle có thể ra tài khoản khác",
+    "noAccountNoGroup": "Chưa có tài khoản nên chưa xếp nhóm",
+    "movedRolesCleared": "Đã chuyển nhóm, vai thuyết trình cũ bị xoá",
+    "caseNeedsGroup": "Có case nhưng không có nhóm — case bỏ qua",
+    "groupHasOtherCase": "Nhóm đã giữ case khác, không đổi"
   }
 }

@@ -67,6 +67,8 @@ export const AUDIT_ACTIONS = [
   'group.bulk_locked',
   'group.small_merged',
   'submission.reminder_sent',
+  'class.list_imported',
+  'user.password_reset_requested',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

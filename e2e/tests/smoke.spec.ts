@@ -77,7 +77,7 @@ async function signIn(
   options: { expectFailure?: boolean } = {},
 ) {
   await page.goto('/en/login');
-  await page.locator('#email').fill(email);
+  await page.locator('#identifier').fill(email);
   await page.locator('#password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
 
@@ -3018,4 +3018,70 @@ test('a second case gets its own work area, not a replacement for the first', as
   });
   await expect(page.getByTestId('alert-success')).toContainText('version 1');
   await expect(areaForWalmart).toContainText('walmart-slides.pdf');
+});
+
+/** A student who reaches the class only through the lecturer's list. */
+const LISTED = {
+  studentId: `SVL${RUN}`,
+  fullName: 'Hoang Thi Listed',
+  email: `listed.${RUN}@e2e.test`,
+};
+
+test('a lecturer imports the class list, and the student signs in with their student ID', async ({
+  page,
+}) => {
+  await signIn(page, ADMIN.email, ADMIN.password);
+  await page.goto('/en/teaching');
+  await page.getByText(CLASS_CODE).click();
+  await page.waitForURL(/\/teaching\/.+/);
+
+  // Pasted the way it arrives from Excel: tab-separated, with a group column.
+  const importer = page.getByTestId('class-list-import');
+  await importer
+    .getByLabel('Paste the class list')
+    .fill(
+      [
+        'Student ID\tFull name\tEmail\tGroup',
+        `${LISTED.studentId}\t${LISTED.fullName}\t${LISTED.email}\t1`,
+      ].join('\n'),
+    );
+  await importer.getByRole('button', { name: 'Preview' }).click();
+
+  const outcome = page.getByTestId('class-list-outcome');
+  await expect(outcome).toContainText('Preview — nothing written yet');
+  await expect(outcome).toContainText('Accounts: 1 new, 0 existing.');
+
+  await importer.getByRole('button', { name: 'Import 1 students' }).click();
+  await expect(outcome).toContainText('Imported:');
+  await expect(outcome).toContainText('Groups: 1 placed');
+
+  // The temporary password is on screen this once, and nowhere else.
+  const row = outcome.getByRole('row').filter({ hasText: LISTED.studentId });
+  const password = ((await row.locator('td.font-mono').textContent()) ?? '').trim();
+  expect(password).toMatch(/^[A-Za-z]{8}\d{3}$/);
+  await signOut(page);
+
+  // The code, typed in lower case, is enough to sign in; the temporary
+  // password must then be replaced before anything else opens.
+  await signIn(page, LISTED.studentId.toLowerCase(), password);
+  await expect(page).toHaveURL(/\/change-password/);
+});
+
+test('a wrong password with a student ID gets the same answer as with an e-mail', async ({
+  page,
+}) => {
+  await signIn(page, LISTED.studentId, 'notThePassword1', { expectFailure: true });
+  await expect(page.getByTestId('alert-error')).toContainText('incorrect');
+});
+
+test('a student asks for a password reset by student ID', async ({ page }) => {
+  await page.goto('/en/login');
+  await page.getByRole('link', { name: 'Forgot your password?' }).click();
+  await page.waitForURL('**/forgot-password');
+
+  await page.locator('#identifier').fill(LISTED.studentId);
+  await page.getByRole('button', { name: 'Send reset e-mail' }).click();
+
+  // The same words whether or not the account exists.
+  await expect(page.getByTestId('alert-success')).toContainText('If an account matches');
 });
