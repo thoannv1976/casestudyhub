@@ -106,7 +106,7 @@ export function CaseSelectionBoard({
   const deadlineValue = toZonedInput(deadline);
 
   return (
-    <Card>
+    <Card tint="case" testId="block-case-selection">
       <CardTitle>{t('boardTitle')}</CardTitle>
       <p className="text-muted mt-2 text-sm">{t('boardBody')}</p>
 

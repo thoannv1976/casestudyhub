@@ -50,8 +50,7 @@ export default async function ClassReportPage({
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{report.className}</h1>
-          <p className="text-muted mt-2 font-mono text-sm">{report.classCode}</p>
+          <h2 className="text-xl font-semibold tracking-tight">{t('title')}</h2>
         </div>
         <a
           className="text-brand-600 dark:text-brand-300 text-sm font-medium underline"

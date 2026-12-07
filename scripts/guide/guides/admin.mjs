@@ -212,7 +212,10 @@ export const ADMIN = {
           'AI features silent',
           'System page: model on? Test the model; monthly limit not reached; provider billing',
         ],
-        ['A lecturer cannot reach a class', 'Add them under Teaching staff on the class page'],
+        [
+          'A lecturer cannot reach a class',
+          'Add them under Class settings → Teaching staff in the class',
+        ],
         [
           'A student is locked out',
           'Reset their password in Users, or tell them to enter from Moodle',

@@ -109,6 +109,16 @@ async function expectFitsThePhone(page: Page) {
   ).toBeLessThanOrEqual(overflow.clientWidth + 1);
 }
 
+/**
+ * Opens one part of a class from the class menu. A class's pages are split by
+ * the menu, so every lecturer step starts by choosing where it happens.
+ */
+async function openSection(page: Page, name: string) {
+  const link = page.getByTestId('class-menu').getByRole('link', { name }).first();
+  await link.click();
+  await expect(link).toHaveAttribute('aria-current', 'page');
+}
+
 async function signOut(page: Page) {
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.waitForURL('**/login');
@@ -260,6 +270,7 @@ test('the lecturer sees the student on the class roster', async ({ page }) => {
 
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Students & groups');
 
   // Scoped to the student's own row: the heading badge also counts sign-ups.
   const row = page.getByRole('row').filter({ hasText: STUDENT.studentId });
@@ -268,11 +279,42 @@ test('the lecturer sees the student on the class roster', async ({ page }) => {
   await expect(row).toContainText(STUDENT.fullName);
 });
 
+test('the class opens on its home page, with what is waiting and a menu to every part', async ({
+  page,
+}) => {
+  await signIn(page, ADMIN.email, ADMIN.password);
+  await page.goto('/en/teaching');
+  await page.getByText(CLASS_CODE).click();
+  await page.waitForURL(/\/teaching\/.+/);
+
+  const menu = page.getByTestId('class-menu');
+  await expect(menu.getByRole('link', { name: 'Class home' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  for (const name of ['Students & groups', 'Case study', 'Presentations', 'Group project']) {
+    await expect(menu.getByRole('link', { name })).toBeVisible();
+  }
+
+  // A student has joined and there are no groups: the home page says so, and
+  // the line leads to where it is done.
+  const tasks = page.getByTestId('class-tasks');
+  await expect(tasks).toContainText('there are no groups yet');
+  await tasks.getByRole('link', { name: /no groups yet/ }).click();
+  await page.waitForURL(/\/students$/);
+  await expect(menu.getByRole('link', { name: 'Students & groups' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.getByRole('heading', { name: 'Student list' })).toBeVisible();
+});
+
 test('a lecturer creates groups the class can join', async ({ page }) => {
   await signIn(page, ADMIN.email, ADMIN.password);
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Students & groups');
 
   await page.locator('#count').fill('2');
   await page.locator('#maxMembers').fill('4');
@@ -341,6 +383,7 @@ test('the fifth student is refused a group of four that is already full', async 
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Students & groups');
 
   // The seat count is what the transaction protects; the interface must show
   // the same truth.
@@ -352,8 +395,10 @@ test('the lecturer assigns the presentation roles automatically', async ({ page 
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Students & groups');
 
   const groupOne = page.getByTestId('group-card').filter({ hasText: 'Group 1' });
+  await groupOne.getByRole('button', { name: 'Edit' }).click();
   await groupOne.getByRole('button', { name: 'Auto assign roles' }).click();
 
   // The merge table for a team of four: member 1 also takes R5, member 4 also
@@ -369,6 +414,12 @@ test('roles cannot be allocated to a group below the required size', async ({ pa
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Students & groups');
+  await page
+    .getByTestId('group-card')
+    .filter({ hasText: 'Group 2' })
+    .getByRole('button', { name: 'Edit' })
+    .click();
 
   // Group 2 is empty, so the button the framework protects stays unavailable.
   await expect(
@@ -522,6 +573,7 @@ test('a lecturer sets the case for the group', async ({ page }) => {
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Case study');
 
   // Far enough ahead that the submission window is open.
   const presentation = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
@@ -544,6 +596,7 @@ test('the lecturer moves the presentation after the case was set', async ({ page
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Case study');
 
   const row = page
     .getByTestId('assignment-manager')
@@ -576,6 +629,7 @@ test('the lecturer renames a group', async ({ page }) => {
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Students & groups');
 
   await page
     .getByTestId('group-card')
@@ -606,6 +660,7 @@ test('the lecturer sets the class group project for the final week', async ({ pa
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Group project');
 
   const manager = page.getByTestId('project-manager');
   await expect(manager).toContainText('No deadline set yet');
@@ -651,6 +706,7 @@ test('the lecturer sees which group handed the project in', async ({ page }) => 
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Group project');
 
   const row = page.getByTestId('project-manager').getByRole('row').filter({ hasText: 'Group 1' });
   await expect(row).toContainText('youtu.be');
@@ -744,6 +800,7 @@ test('the lecturer sees the group has handed something in', async ({ page }) => 
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Case study');
 
   // Named and openable, not counted: the lecturer can see which file arrived
   // without opening another screen.
@@ -816,8 +873,10 @@ test('a lecturer makes room in a full group', async ({ page }) => {
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Students & groups');
 
   const groupOne = page.getByTestId('group-card').filter({ hasText: 'Group 1' });
+  await groupOne.getByRole('button', { name: 'Edit' }).click();
   await expect(groupOne).toContainText('4/4 members');
 
   await groupOne.locator('input[name="maxMembers"]').fill('5');
@@ -860,6 +919,12 @@ test('the lecturer moves them back in one step', async ({ page }) => {
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Students & groups');
+  // Placement lists who has no group until asked for everybody.
+  await page
+    .getByTestId('placement')
+    .getByRole('button', { name: /^Everybody/ })
+    .click();
 
   // The placement table says where everybody is, and is where they are moved.
   const row = page
@@ -890,6 +955,7 @@ test('the lecturer starts the session and the clock appears', async ({ page }) =
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Presentations');
 
   await page
     .getByRole('listitem')
@@ -1261,6 +1327,7 @@ test('the class acquires its lecturer, who could reach nothing before', async ({
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Class settings');
 
   await page.locator('#lecturerEmail').fill(LECTURER.email);
   await page.getByRole('button', { name: 'Add lecturer' }).click();
@@ -1279,6 +1346,7 @@ test('an email belonging to nobody is refused, and a student is not a lecturer',
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Class settings');
 
   await page.locator('#lecturerEmail').fill(`nobody.${RUN}@e2e.test`);
   await page.getByRole('button', { name: 'Add lecturer' }).click();
@@ -1302,6 +1370,7 @@ test('the lecturer settles the answer the class keeps, and marks a good question
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Presentations');
   await page.getByRole('link', { name: 'Questions & answers' }).click();
   await page.waitForURL(/\/questions$/);
 
@@ -1334,6 +1403,7 @@ test('the lecturer reads who took part, and the attendance that follows', async 
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Tracking');
   await page.getByRole('link', { name: 'Participation & attendance' }).click();
   await page.waitForURL(/\/participation$/);
 
@@ -1358,12 +1428,13 @@ test('the marking screen lays the evidence out beside the rubric', async ({ page
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Presentations');
 
   await page.getByRole('link', { name: 'Mark' }).first().click();
   await page.waitForURL(/\/grade\/.+/);
   gradeUrl = new URL(page.url()).pathname.replace(/^\/[a-z]{2}(?=\/)/, '');
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Marking' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Marking' })).toBeVisible();
   await expect(page.getByText('Not marked')).toBeVisible();
   await expect(page.getByText('The group handed in on time.')).toBeVisible();
   await expect(page.getByText('The class asked 1 question;')).toBeVisible();
@@ -1652,6 +1723,7 @@ test('the class report reads back what was marked and published', async ({ page 
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Tracking');
 
   await page.getByRole('link', { name: 'Class report' }).click();
   await page.waitForURL(/\/report$/);
@@ -1672,6 +1744,7 @@ test('the report names who took no part', async ({ page }) => {
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Tracking');
   await page.getByRole('link', { name: 'Class report' }).click();
   await page.waitForURL(/\/report$/);
 
@@ -1745,6 +1818,7 @@ test('the lecturer marks the class group project with its own rubric', async ({ 
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Group project');
 
   await page
     .getByTestId('project-manager')
@@ -1797,6 +1871,7 @@ test('the class overview shows both pieces of work in one table', async ({ page 
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Tracking');
 
   await page.getByRole('link', { name: 'Class overview' }).click();
   await page.waitForURL(/\/overview$/);
@@ -1837,6 +1912,7 @@ test('a lecturer can ask the model to read the project, once one is configured',
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Group project');
 
   await page
     .getByTestId('project-manager')
@@ -1898,6 +1974,7 @@ test('the lecturer opens two places for groups to present the project', async ({
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Group project');
 
   const manager = page.getByTestId('project-manager');
   await manager.locator('#slots').fill('2');
@@ -1931,6 +2008,7 @@ test('the lecturer sees which group volunteered, and for which place', async ({ 
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Group project');
 
   const manager = page.getByTestId('project-manager');
   await expect(manager).toContainText('1 of 2 places taken.');
@@ -1955,6 +2033,7 @@ test('the lecturer opens the room for the group that volunteered', async ({ page
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Group project');
 
   await page
     .getByTestId('project-manager')
@@ -2011,6 +2090,7 @@ test('the board names the students who still owe a question', async ({ page }) =
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Group project');
 
   await page
     .getByTestId('project-manager')
@@ -2345,6 +2425,7 @@ test('the class page filters groups by how far they have got', async ({ page }) 
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Case study');
 
   // The progress column, and the filter that answers "which ones are behind".
   await expect(page.getByRole('button', { name: /^Published \(/ })).toBeVisible();
@@ -2661,6 +2742,7 @@ test('a lecturer opens self-selection and a group takes a case', async ({ page }
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Case study');
 
   await page.getByLabel('Who chooses').selectOption('groups_choose');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
@@ -2679,7 +2761,9 @@ test('a lecturer opens self-selection and a group takes a case', async ({ page }
   await picker.getByRole('button', { name: 'Choose this' }).first().click();
 
   await expect(picker.getByText("Your group's")).toBeVisible();
-  await expect(page.getByText('Your group has chosen')).toBeVisible();
+  await expect(page.getByText('Your group has chosen. Ask')).toBeVisible();
+  // The hand-in block says the case waits on the lecturer, not that there is none.
+  await expect(page.getByTestId('case-empty')).toContainText('Your group has chosen its case');
 });
 
 /** Presses Save on "How cases are chosen" and waits until the server has it. */
@@ -2707,6 +2791,7 @@ test('a deadline reopens as the time it was set to, and does not drift on saving
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Case study');
 
   const typed = '2026-12-20T10:10';
   await page.locator('#deadline').fill(typed);
@@ -2760,6 +2845,7 @@ test('the lecturer sees who chose what, and can free it again', async ({ page })
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Case study');
 
   const board = page.getByTestId('claim-board');
   await expect(board).toContainText(`CASE${RUN}`);
@@ -2788,6 +2874,7 @@ test('the lecturer lets two groups share a case of the class case set', async ({
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Case study');
 
   const manager = page.getByTestId('case-set-manager');
   await expect(manager).toContainText('no set of its own yet');
@@ -3002,6 +3089,7 @@ test('a second case gets its own work area, not a replacement for the first', as
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Case study');
 
   const later = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000);
   await page.locator('#assignGroupId').selectOption({ label: 'Group 1' });
@@ -3053,6 +3141,8 @@ test('a lecturer imports the class list, and the student signs in with their stu
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Students & groups');
+  await page.getByRole('button', { name: 'Import or update the class list' }).click();
 
   // Pasted the way it arrives from Excel: tab-separated, with a group column.
   const importer = page.getByTestId('class-list-import');
@@ -3084,6 +3174,42 @@ test('a lecturer imports the class list, and the student signs in with their stu
   // password must then be replaced before anything else opens.
   await signIn(page, LISTED.studentId.toLowerCase(), password);
   await expect(page).toHaveURL(/\/change-password/);
+});
+
+test('importing into an empty class keeps the passwords on screen once the list appears', async ({
+  page,
+}) => {
+  await signIn(page, ADMIN.email, ADMIN.password);
+  await page.goto('/en/teaching');
+  await page.locator('#classCode').fill(`EMPTY-${RUN}`);
+  await page.locator('#className').fill('An empty cohort');
+  await page.getByRole('button', { name: 'Create a class' }).click();
+  await expect(page.getByTestId('alert-success')).toContainText('Class created');
+  await page.getByText(`EMPTY-${RUN}`).click();
+  await page.waitForURL(/\/teaching\/.+/);
+  await openSection(page, 'Students & groups');
+
+  // An empty class shows the import at once; nothing to press first.
+  const importer = page.getByTestId('class-list-import');
+  await importer
+    .getByLabel('Paste the class list')
+    .fill(
+      [
+        ['Student ID', 'Full name', 'Email'].join('\t'),
+        [`SVE${RUN}`, 'Tran Van Empty', `empty.${RUN}@e2e.test`].join('\t'),
+      ].join('\n'),
+    );
+  await importer.getByRole('button', { name: 'Preview' }).click();
+  const outcome = page.getByTestId('class-list-outcome');
+  await expect(outcome).toContainText('Preview — nothing written yet');
+  await importer.getByRole('button', { name: 'Import 1 students' }).click();
+  await expect(outcome).toContainText('Imported:');
+
+  // The class list below has filled in, so the page has refreshed - and the
+  // outcome, whose temporary passwords are shown only once, is still there.
+  await expect(page.getByRole('cell', { name: `SVE${RUN}`, exact: true })).toBeVisible();
+  await expect(outcome.getByRole('row').filter({ hasText: `SVE${RUN}` })).toBeVisible();
+  await expect(outcome).toContainText('Imported:');
 });
 
 test('a password never reaches the address bar, even before the page has loaded', async ({
@@ -3132,7 +3258,7 @@ test('the lecturer puts a draw class on its framework and sets every chosen case
   page,
 }) => {
   await signIn(page, ADMIN.email, ADMIN.password);
-  await page.goto('/en/teaching/E2E-DRAW-CLASS');
+  await page.goto('/en/teaching/E2E-DRAW-CLASS/cases');
 
   const panel = page.getByTestId('class-deadline-panel');
   await panel
@@ -3192,7 +3318,7 @@ test('the group hands in its presentation as a link and its video on YouTube', a
 
 test('the lecturer sees the draw group has handed in everything required', async ({ page }) => {
   await signIn(page, ADMIN.email, ADMIN.password);
-  await page.goto('/en/teaching/E2E-DRAW-CLASS');
+  await page.goto('/en/teaching/E2E-DRAW-CLASS/cases');
   const manager = page.getByTestId('assignment-manager');
   await expect(manager).toContainText('1/1 groups have handed in every required item');
   await expect(manager).not.toContainText('Still missing');
@@ -3204,7 +3330,7 @@ test('the lecturer draws the group by lot, redraws it with a reason, and starts 
   page,
 }) => {
   await signIn(page, ADMIN.email, ADMIN.password);
-  await page.goto('/en/teaching/E2E-DRAW-CLASS');
+  await page.goto('/en/teaching/E2E-DRAW-CLASS/presentations');
 
   const panel = page.getByTestId('draw-panel');
   await expect(panel).toContainText(
@@ -3274,7 +3400,7 @@ test('a student in the audience is reminded to ask and scores the group in a min
 
 test('the lecturer reads the audience scores beside the mark, per presenter', async ({ page }) => {
   await signIn(page, ADMIN.email, ADMIN.password);
-  await page.goto('/en/teaching/E2E-DRAW-CLASS');
+  await page.goto('/en/teaching/E2E-DRAW-CLASS/presentations');
   await expect(page.getByTestId('draw-progress')).toContainText('Presented (1)');
 
   await page.getByTestId('draw-progress').getByRole('link', { name: 'Draw Group 1' }).click();
@@ -3284,7 +3410,7 @@ test('the lecturer reads the audience scores beside the mark, per presenter', as
   await expect(summary).toContainText('Draw Class Student');
   await expect(summary).toContainText('9.0/10 (1 scores)');
 
-  await page.goto('/en/teaching/E2E-DRAW-CLASS');
+  await page.goto('/en/teaching/E2E-DRAW-CLASS/presentations');
   await page.getByRole('link', { name: 'Mark', exact: true }).first().click();
   await expect(page.getByTestId('grade-quick-summary')).toContainText(
     'Quick audience scores: 1, 8.0/10',

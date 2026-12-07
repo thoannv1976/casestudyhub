@@ -128,7 +128,7 @@ export default async function GradePage({
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+          <h2 className="text-xl font-semibold tracking-tight">{t('title')}</h2>
           <p className="text-muted mt-2 text-sm">
             {group?.groupName ?? assignment.groupId} · {caseStudy?.title ?? assignment.caseStudyId}
           </p>

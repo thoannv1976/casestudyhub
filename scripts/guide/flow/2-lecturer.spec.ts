@@ -194,23 +194,41 @@ test('lecturer', async ({ page }) => {
   await page.waitForURL(/\/teaching\/[^/]+$/);
   const classId = page.url().split('/teaching/')[1]!.split(/[?#]/)[0]!;
   writeState({ classId });
+  const menu = page.getByTestId('class-menu');
   await shot(page, 'l07-class-page', [
     {
-      target: page.getByRole('heading', { level: 1 }),
-      note: 'The class page: everything about this class is on this one page, top to bottom.',
+      target: menu.getByRole('link', { name: 'Class home' }),
+      note: 'The class menu, the same on every page of the class. Class home: the figures, what is waiting on you, what falls due soon.',
     },
     {
-      target: page.getByRole('link', { name: 'Questions & answers' }),
-      note: 'Questions asked during presentations, and the answers.',
+      target: menu.getByRole('link', { name: 'Students & groups' }),
+      note: 'Students & groups: the class list and the groups.',
     },
     {
-      target: page.getByRole('link', { name: 'Participation & attendance' }),
-      note: 'Who asked, who scored, who was present.',
+      target: menu.getByRole('link', { name: 'Case study' }),
+      note: 'Case study: framework, the class’s cases, who chooses, each group’s case.',
+    },
+    {
+      target: menu.getByRole('link', { name: 'Presentations' }),
+      note: 'Presentations: the draw, the rooms, questions & answers.',
+    },
+    {
+      target: menu.getByRole('link', { name: 'Group project' }),
+      note: 'Group project: deadline, brief, who handed in what.',
+    },
+    {
+      target: menu.getByRole('link', { name: 'Tracking' }),
+      note: 'Tracking: the hand-in table, the class report, participation and attendance.',
+    },
+    {
+      target: page.getByTestId('class-tasks'),
+      note: 'Waiting on you: each line opens the page where it is done.',
     },
   ]);
 
   // --- The framework: presenters drawn by lot ---
   await caption(page, 'Put the class on the draw framework');
+  await openSection(page, 'Case study');
   const panel = page.getByTestId('class-deadline-panel');
   await panel
     .locator('#classFramework')
@@ -250,6 +268,7 @@ test('lecturer', async ({ page }) => {
 
   // --- The class list ---
   await caption(page, 'Import the class list, with groups and cases');
+  await openSection(page, 'Students & groups');
   const importer = page.getByTestId('class-list-import');
   const list = [
     'Student ID\tFull name\tEmail\tGroup\tCase',
@@ -324,12 +343,17 @@ test('lecturer', async ({ page }) => {
       note: 'Lock the groups when group formation is over.',
     },
     {
-      target: page.getByRole('button', { name: 'Create groups' }),
+      target: page.getByRole('button', { name: 'Add more groups' }),
       note: 'Or create empty groups for students to join themselves.',
+    },
+    {
+      target: page.getByTestId('group-card').first().getByRole('button', { name: 'Edit' }),
+      note: 'One line per group, with who is in it. Edit opens the group: capacity, roles, lock, remove a member.',
     },
   ]);
 
   await caption(page, 'A group students join themselves');
+  await page.getByRole('button', { name: 'Add more groups' }).click();
   await page.locator('#count').fill('1');
   await page.locator('#maxMembers').fill('4');
   await page.locator('#formationMode').selectOption('student_self_join');
@@ -346,6 +370,7 @@ test('lecturer', async ({ page }) => {
   await expectSuccess(page, 'Created 1');
 
   await caption(page, 'Let groups choose their own case');
+  await openSection(page, 'Case study');
   const selection = page.locator('form').filter({ has: page.locator('#mode') });
   await selection.locator('#mode').selectOption('groups_choose');
   await selection.locator('#deadline').fill(daysFromNow(7, 23, 0));
@@ -357,8 +382,13 @@ test('lecturer', async ({ page }) => {
     { target: selection.locator('#deadline'), note: 'When choosing closes (optional).' },
     { target: selection.getByRole('button', { name: 'Save' }), note: 'Save.' },
   ]);
+  // Saving shows no message of its own: wait for the server to have it.
+  const saved = page.waitForResponse(
+    (response) =>
+      response.url().includes('/case-selection') && response.request().method() === 'PUT',
+  );
   await selection.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByTestId('alert-success').first()).toBeVisible();
+  expect((await saved).ok()).toBe(true);
 
   // --- One shared deadline, every chosen case set ---
   await caption(page, 'Set every group’s case, with one deadline');
@@ -400,6 +430,7 @@ test('lecturer', async ({ page }) => {
 
   // --- The class group project: a separate piece of work, its own deadline ---
   await caption(page, 'Open the group project');
+  await openSection(page, 'Group project');
   const project = page.getByTestId('project-manager');
   await project.locator('#projectTemplate').selectOption('ecom-app');
   await project.locator('#projectDeadline').fill(daysFromNow(42, 23, 0));
@@ -423,4 +454,31 @@ test('lecturer', async ({ page }) => {
   ]);
   await project.getByRole('button', { name: 'Set the deadline' }).click();
   await expect(page.getByTestId('alert-success').first()).toBeVisible();
+
+  await expect(project.getByTestId('project-summary')).toBeVisible();
+
+  // --- Back to the class home, now that there is something to show ---
+  await caption(page, 'The class home');
+  await openSection(page, 'Class home');
+  await shot(page, 'l16-class-home', [
+    {
+      target: page.getByTestId('class-figures'),
+      note: 'Four figures: students signed up, groups, case study handed in, group project handed in. Click one to open its page.',
+    },
+    {
+      target: page.getByTestId('class-tasks'),
+      note: 'Waiting on you: join requests, students without a group, chosen cases to confirm, work to mark.',
+    },
+    {
+      target: page.getByTestId('class-upcoming'),
+      note: 'What falls due in the next 14 days.',
+    },
+  ]);
 });
+
+/** Opens one part of the class from the class menu. */
+async function openSection(page: Page, name: string) {
+  const link = page.getByTestId('class-menu').getByRole('link', { name }).first();
+  await link.click();
+  await expect(link).toHaveAttribute('aria-current', 'page');
+}

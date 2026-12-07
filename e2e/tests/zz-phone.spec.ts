@@ -141,10 +141,22 @@ test('every page a lecturer opens fits their phone', async ({ page }) => {
   await page.getByRole('link').filter({ hasText: /E2E-/ }).first().click();
   await page.waitForURL(/\/teaching\/.+/);
   const classId = page.url().split('/teaching/')[1]?.split('/')[0] ?? '';
-  // Four wide tables on one page: the roster, the assignments, the project and
-  // the groups. This is where the sideways scroll was found.
-  await expectNoSidewaysScroll(page, 'the class page');
-  await expectThumbFriendly(page, 'the class page');
+  await expectNoSidewaysScroll(page, 'the class home');
+  await expectThumbFriendly(page, 'the class home');
+
+  // The wide tables - roster, groups, assignments, project - each on the page
+  // of the class menu it belongs to. This is where the sideways scroll was found.
+  for (const [path, name] of [
+    [`/en/teaching/${classId}/students`, 'students and groups'],
+    [`/en/teaching/${classId}/cases`, 'the case study page'],
+    [`/en/teaching/${classId}/presentations`, 'the presentations page'],
+    [`/en/teaching/${classId}/group-project`, 'the group project page'],
+    [`/en/teaching/${classId}/settings`, 'the class settings'],
+  ] as const) {
+    await page.goto(path);
+    await expectNoSidewaysScroll(page, name);
+    await expectThumbFriendly(page, name);
+  }
 
   for (const [path, name] of [
     [`/en/teaching/${classId}/overview`, 'the class overview'],
@@ -180,7 +192,8 @@ test('the room and the question board fit the phone they are read on', async ({ 
   await page.goto('/en/teaching');
   await page.getByRole('link').filter({ hasText: /E2E-/ }).first().click();
   await page.waitForURL(/\/teaching\/.+/);
-  await page.getByRole('link', { name: 'Questions' }).first().click();
+  await page.getByTestId('class-menu').getByRole('link', { name: 'Presentations' }).click();
+  await page.getByRole('link', { name: 'Questions & answers' }).click();
   await page.waitForURL(/\/questions$/);
   await expectNoSidewaysScroll(page, 'the question board');
 });

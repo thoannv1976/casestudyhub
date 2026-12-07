@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { ClassEnrollment } from '@casestudyhub/shared';
 import { useRouter } from '@/i18n/navigation';
-import { Alert, Button } from '@/components/ui/form';
+import { Alert, Button, Field, Input } from '@/components/ui/form';
 import { ClassListImport } from './class-list-import';
 
 /**
@@ -18,6 +18,16 @@ export function RosterManager({ classId, roster }: { classId: string; roster: Cl
 
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /**
+   * The import is done once a term: closed unless the list is still empty.
+   * Decided when the page opens, not on every refresh: importing into an empty
+   * class fills it, and folding the import away at that moment would take the
+   * once-only temporary passwords off the screen with it.
+   */
+  const [importing, setImporting] = useState(
+    () => roster.filter((row) => row.status !== 'removed').length === 0,
+  );
+  const [query, setQuery] = useState('');
 
   async function approve(enrollmentId: string) {
     setBusy(true);
@@ -66,12 +76,33 @@ export function RosterManager({ classId, roster }: { classId: string; roster: Cl
   // no account is somebody from the imported list who has not signed up yet -
   // there is nothing to approve there.
   const waiting = active.filter((row) => row.status === 'pending' && row.studentUid);
+  const needle = query.trim().toLowerCase();
+  const shown = needle
+    ? active.filter(
+        (row) =>
+          row.fullName.toLowerCase().includes(needle) ||
+          row.studentId.toLowerCase().includes(needle),
+      )
+    : active;
 
   return (
     <div className="space-y-6">
       {errorKey ? <Alert tone="error">{tError(errorKey)}</Alert> : null}
 
-      <ClassListImport classId={classId} />
+      {/* One place in the tree for the import, so it is never remounted - and
+          its outcome never lost - when the list it filled comes back. */}
+      <div className="space-y-4">
+        {active.length > 0 ? (
+          <Button
+            variant="ghost"
+            aria-expanded={importing}
+            onClick={() => setImporting((open) => !open)}
+          >
+            {importing ? t('importClose') : t('importOpen')}
+          </Button>
+        ) : null}
+        {importing || active.length === 0 ? <ClassListImport classId={classId} /> : null}
+      </div>
 
       {waiting.length > 0 ? (
         <div className="surface-card rounded-xl p-4">
@@ -103,6 +134,19 @@ export function RosterManager({ classId, roster }: { classId: string; roster: Cl
         </div>
       ) : null}
 
+      {active.length > 0 ? (
+        <Field label={t('findStudent')} htmlFor="rosterSearch">
+          <Input
+            id="rosterSearch"
+            type="search"
+            value={query}
+            placeholder={t('findStudentHint')}
+            onChange={(event) => setQuery(event.target.value)}
+            className="max-w-xs"
+          />
+        </Field>
+      ) : null}
+
       <div className="surface-card relative overflow-x-auto rounded-xl">
         <table className="w-full min-w-[34rem] text-left text-sm">
           <thead>
@@ -120,14 +164,14 @@ export function RosterManager({ classId, roster }: { classId: string; roster: Cl
             </tr>
           </thead>
           <tbody>
-            {active.length === 0 ? (
+            {shown.length === 0 ? (
               <tr>
                 <td colSpan={4} className="text-muted px-4 py-6 text-center">
-                  {t('empty')}
+                  {needle ? t('noMatch') : t('empty')}
                 </td>
               </tr>
             ) : (
-              active.map((row) => (
+              shown.map((row) => (
                 <tr key={row.id} className="border-b border-[var(--border-subtle)]">
                   <td className="px-4 py-3 font-mono">{row.studentId}</td>
                   <td className="px-4 py-3">{row.fullName}</td>

@@ -10,7 +10,6 @@ import {
 } from '@casestudyhub/core';
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
 import { Alert } from '@/components/ui/form';
-import { Link } from '@/i18n/navigation';
 import { ParticipationBoard } from './participation-board';
 import { SendAttendanceToMoodle } from './send-attendance';
 
@@ -61,13 +60,7 @@ export default async function ParticipationPage({
   return (
     <div className="space-y-8">
       <div>
-        <Link
-          href={`/teaching/${classId}`}
-          className="text-brand-600 dark:text-brand-300 text-sm font-medium underline"
-        >
-          ← {details.className}
-        </Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">{t('title')}</h1>
+        <h2 className="text-xl font-semibold tracking-tight">{t('title')}</h2>
         <p className="text-muted mt-2 text-sm">{t('subtitle')}</p>
       </div>
 

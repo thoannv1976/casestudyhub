@@ -48,9 +48,8 @@ export default async function ClassOverviewPage({
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+          <h2 className="text-xl font-semibold tracking-tight">{t('title')}</h2>
           <p className="text-muted mt-2 max-w-3xl text-sm leading-relaxed">{t('subtitle')}</p>
-          <p className="text-muted mt-1 font-mono text-xs">{details.classCode}</p>
         </div>
         <a
           href={`/api/classes/${classId}/overview?format=csv`}

@@ -60,7 +60,7 @@ export default async function DossierPage({
     <div className="space-y-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{dossier.caseTitle}</h1>
+          <h2 className="text-xl font-semibold tracking-tight">{dossier.caseTitle}</h2>
           <p className="text-muted mt-2 text-sm">
             {dossier.groupName}
             {dossier.sessionId ? null : ` · ${t('neverPresented')}`}

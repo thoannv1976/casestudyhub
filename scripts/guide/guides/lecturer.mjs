@@ -96,13 +96,36 @@ export const LECTURER = {
     ['shot', 'l06-create-class'],
     [
       'p',
-      'Open the class: everything about it is on one long page, from the student list to the marks.',
+      'Open the class: it opens on the **Class home**. Under the class name, a menu leads to each part of the class, and the same menu is on every page of it, so you are never more than one click from anywhere in the class.',
+    ],
+    [
+      'table',
+      [
+        ['Menu', 'What is there'],
+        ['Class home', 'Four figures, what is waiting on you, what falls due in the next 14 days'],
+        [
+          'Students & groups',
+          'The class list (import, approve, remove), the groups, placing students',
+        ],
+        [
+          'Case study',
+          'Framework and shared deadline, the class case set, who chooses, each group’s case',
+        ],
+        ['Presentations', 'The draw, the presentation rooms; under it, Questions & answers'],
+        ['Group project', 'Deadline and brief, what each group handed in, who presents'],
+        ['Tracking', 'Class overview (hand-in table), Class report, Participation & attendance'],
+        ['Class settings', 'Teaching staff, the Moodle connection, a new cohort from this class'],
+      ],
     ],
     ['shot', 'l07-class-page'],
+    [
+      'tip',
+      'A red number beside **Students & groups** or **Case study** counts what is waiting there: join requests and students without a group, or chosen cases you have not yet confirmed.',
+    ],
     ['h2', '4.2 The framework: presenters drawn by lot'],
     [
       'p',
-      'The framework sets what groups hand in, the time limits and the rubric. For a class that draws presenters on the day, choose **Presenters drawn by lot — presentation + YouTube video**: groups must hand in the presentation (file or link) and a YouTube video; the four supporting documents become optional.',
+      'Under **Case study**: the framework sets what groups hand in, the time limits and the rubric. For a class that draws presenters on the day, choose **Presenters drawn by lot — presentation + YouTube video**: groups must hand in the presentation (file or link) and a YouTube video; the four supporting documents become optional.',
     ],
     ['shot', 'l08-framework'],
     [
@@ -110,12 +133,15 @@ export const LECTURER = {
       'The framework can only be switched **before any case is set** for a group. After that it is fixed, so that marks are always computed under the rules students were given.',
     ],
     ['h2', '4.3 The class case set'],
-    ['p', 'Pick the cases this class works from, and how many groups may share a case.'],
+    [
+      'p',
+      'Also under **Case study**: pick the cases this class works from, and how many groups may share a case.',
+    ],
     ['shot', 'l09-case-set'],
     ['h2', '4.4 Import the class list'],
     [
       'p',
-      'Paste the list from Excel (or choose a CSV). Columns: **Student ID, Full name, Email** (required), **Group, Case** (optional; Case is the case code).',
+      'Under **Students & groups**, paste the list from Excel (or choose a CSV). Once the class has students, the import sits behind the button **Import or update the class list**. Columns: **Student ID, Full name, Email** (required), **Group, Case** (optional; Case is the case code).',
     ],
     [
       'bullets',
@@ -139,15 +165,18 @@ export const LECTURER = {
     ['shot', 'l12-groups'],
     [
       'p',
-      'To let students form groups themselves, create groups with **Students join themselves**:',
+      'Each group is one line showing who is in it. **Edit** opens the group: capacity, roles, lock, removing a member. To let students form groups themselves, press **Add more groups** and create groups with **Students join themselves**:',
     ],
     ['shot', 'l12b-create-group'],
     [
       'p',
-      'Further down, **Place and move students** lists the whole class: place or move anyone. Lock the groups when group formation is over.',
+      'Further down, **Place and move students** shows the students without a group; **Everybody** lists the whole class, to move someone. Search by name or student ID. Lock the groups when group formation is over.',
     ],
     ['h2', '4.6 How cases are chosen'],
-    ['p', 'Either you assign each group a case, or groups take one each, first come first served:'],
+    [
+      'p',
+      'Under **Case study**, either you assign each group a case, or groups take one each, first come first served:',
+    ],
     ['shot', 'l12c-case-choice'],
     ['h2', '4.7 One shared deadline for the whole class'],
     [
@@ -163,12 +192,12 @@ export const LECTURER = {
     ['shot', 'l14-tracking'],
     [
       'p',
-      'The filters above the table (Not handed in, Overdue, Ready to mark…) narrow it down. The class **Overview** page shows the missing items for the whole class, with a button to remind a group.',
+      'The filters above the table (Not handed in, Overdue, Ready to mark…) narrow it down. **Tracking → Class overview** shows the missing items for the whole class, with a button to remind a group.',
     ],
     ['h2', '4.9 Open the group project'],
     [
       'p',
-      'The class group project is a separate piece of work from the case studies, with **one deadline for every group**. Students see it as block 2 (orange) on their class page, apart from the case study block.',
+      'Under **Group project**: the class group project is a separate piece of work from the case studies, with **one deadline for every group**. Students see it as block 2 (orange) on their class page, apart from the case study block.',
     ],
     ['shot', 'l15-project'],
     [
@@ -184,14 +213,20 @@ export const LECTURER = {
     ],
     [
       'note',
-      'The brief can be changed until the first group hands something in; after that it is fixed. Moving the deadline is always possible, with a reason. Groups that volunteer to present the project, the presentation room and marking work as before, from the same card.',
+      'Once set, the deadline and brief fold into one line; **Change the deadline or brief** opens the form again. The brief can be changed until the first group hands something in; after that it is fixed. Moving the deadline is always possible, with a reason. Groups that volunteer to present the project, the presentation room and marking work as before, from the same page.',
     ],
+    ['h2', '4.10 The class home: what is waiting on you'],
+    [
+      'p',
+      'Open **Class home** at the start of each session. Each line under **Waiting on you** opens the page where it is dealt with, and disappears once it is done.',
+    ],
+    ['shot', 'l16-class-home'],
 
     ['h1', '5. Presentation day'],
     ['h2', '5.1 Draw the presenting groups'],
     [
       'p',
-      'On the class page, **Draw the presenting groups**: choose one or two groups. Only groups that have handed in every required item are drawn, unless you tick the box to include the others.',
+      'Under **Presentations**, **Draw the presenting groups**: choose one or two groups. Only groups that have handed in every required item are drawn, unless you tick the box to include the others.',
     ],
     ['shot', 'c01-draw'],
     ['shot', 'c02-draw-result'],
@@ -222,7 +257,7 @@ export const LECTURER = {
     ['shot', 'c05-room-ended'],
     [
       'p',
-      'Back on the class page, start the next group drawn. The draw progress shows who has presented and who is waiting.',
+      'Back under **Presentations**, start the next group drawn. The draw progress shows who has presented and who is waiting.',
     ],
     ['shot', 'c06-draw-progress'],
 
@@ -268,7 +303,7 @@ export const LECTURER = {
     ['h2', '7.1 Settle the answers the class keeps'],
     [
       'p',
-      'Open **Questions & answers** from the class page. For each question you see the group’s answer and, if an AI model is configured, a suggested answer. You settle the answer students keep.',
+      'Open **Presentations → Questions & answers**. For each question you see the group’s answer and, if an AI model is configured, a suggested answer. You settle the answer students keep.',
     ],
     ['shot', 'c10-qa'],
     [
@@ -278,7 +313,7 @@ export const LECTURER = {
     ['h2', '7.2 Participation and attendance'],
     [
       'p',
-      'Open **Participation & attendance**: for each student, the presentations watched, asked at and scored, and the attendance score out of 10. You can change the weights (asking, scoring, bonus per good question).',
+      'Open **Tracking → Participation & attendance**: for each student, the presentations watched, asked at and scored, and the attendance score out of 10. You can change the weights (asking, scoring, bonus per good question).',
     ],
     ['shot', 'c11-participation'],
 
@@ -287,10 +322,10 @@ export const LECTURER = {
       'bullets',
       [
         '**Linking**: the first time you open the CaseStudy Hub activity from a Moodle course, the app asks which class the course belongs to. Choose it once; every activity of the course then points to that class.',
-        '**Students** opening the activity from Moodle are signed in and join the linked class. The class page’s **Moodle connection** panel shows how many came from Moodle, and warns if most of them are not on your class list (a sign the course is linked to the wrong class).',
+        '**Students** opening the activity from Moodle are signed in and join the linked class. The **Moodle connection** panel under **Class settings** shows how many came from Moodle, and warns if most of them are not on your class list (a sign the course is linked to the wrong class).',
         '**Marks** go to the Moodle gradebook as soon as you publish them. **Send class marks to Moodle** sends every published mark again (for students who first opened Moodle later).',
         '**Attendance** goes to Moodle only when you press send (participation page or Moodle panel): it changes after every presentation.',
-        '**New cohort**: **Open a class for a new cohort from this one** copies the settings and case set (not students or marks); then move the Moodle course to the new class in the Moodle panel.',
+        '**New cohort**: under **Class settings**, **Open a class for a new cohort from this one** copies the settings and case set (not students or marks); then move the Moodle course to the new class in the Moodle panel.',
       ],
     ],
 
@@ -314,6 +349,7 @@ export const LECTURER = {
       'table',
       [
         ['Task', 'Done'],
+        ['Class home checked: nothing left under Waiting on you', '☐'],
         ['Tracking table checked: which groups are complete', '☐'],
         ['Draw 1–2 groups on the projector; redraw with a reason if absent', '☐'],
         ['Start the presentation; open quick scoring', '☐'],

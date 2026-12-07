@@ -526,7 +526,12 @@
     "waitingTitle": "{count} sinh viên đang chờ bạn duyệt",
     "approve": "Duyệt",
     "reject": "Từ chối",
-    "waiting": "Chờ duyệt"
+    "waiting": "Chờ duyệt",
+    "importOpen": "Nhập hoặc cập nhật danh sách lớp",
+    "importClose": "Đóng phần nhập",
+    "findStudent": "Tìm sinh viên",
+    "findStudentHint": "Tên hoặc MSSV",
+    "noMatch": "Không có ai khớp."
   },
   "userAdmin": {
     "title": "Người dùng",
@@ -663,7 +668,15 @@
     "mergeHint": "Nhóm đã nhận case hoặc đã có bài giao không bị gộp.",
     "mergeSmall": "Gộp nhóm ít người",
     "mergeConfirm": "Chuyển thành viên của các nhóm có tối đa {size} người (chưa nhận case, chưa có bài) sang nhóm khác còn chỗ?",
-    "mergeDone": "Đã chuyển {moved} sinh viên, làm trống {emptied} nhóm. {stuck, plural, =0 {} other {# người chưa chuyển được vì hết chỗ.}}"
+    "mergeDone": "Đã chuyển {moved} sinh viên, làm trống {emptied} nhóm. {stuck, plural, =0 {} other {# người chưa chuyển được vì hết chỗ.}}",
+    "addGroups": "Tạo thêm nhóm",
+    "edit": "Sửa",
+    "doneEditing": "Xong",
+    "showUngrouped": "Chưa có nhóm ({count})",
+    "showEveryone": "Tất cả ({count})",
+    "findStudent": "Tìm sinh viên",
+    "findStudentHint": "Tên hoặc MSSV",
+    "noMatch": "Không có ai khớp."
   },
   "cases": {
     "title": "Thư viện Case Study",
@@ -1399,7 +1412,10 @@
     "template": {
       "standard": "Group Project A — kế hoạch kinh doanh (deck, báo cáo, video)",
       "ecom-app": "ECOM OCT 2026 — xây app (báo cáo, slide, video, app, mã nguồn)"
-    }
+    },
+    "summary": "Hạn nộp {when} · {template}",
+    "change": "Đổi hạn hoặc mẫu đồ án",
+    "closeChange": "Đóng"
   },
   "overview": {
     "title": "Bảng tổng hợp",
@@ -1795,6 +1811,59 @@
       "classAverage": "TB lớp",
       "questions": "Câu hỏi đã đặt",
       "attendance": "Chuyên cần (thang 10)"
+    }
+  },
+  "classMenu": {
+    "label": "Menu của lớp",
+    "waiting": "{count} việc đang chờ",
+    "home": "Tổng quan",
+    "students": "Sinh viên & nhóm",
+    "cases": "Case study",
+    "presentations": "Thuyết trình",
+    "project": "Đồ án nhóm",
+    "tracking": "Theo dõi",
+    "settings": "Cài đặt lớp",
+    "sub": {
+      "board": "Bốc thăm & buổi thuyết trình",
+      "questions": "Hỏi đáp",
+      "overview": "Bảng nộp bài & chấm",
+      "report": "Báo cáo lớp",
+      "participation": "Tham gia & điểm danh"
+    }
+  },
+  "classHome": {
+    "tile": {
+      "students": "Sinh viên đã vào lớp",
+      "studentsNote": "đã vào / có trong danh sách lớp",
+      "studentsWaiting": "{count} sinh viên đang chờ thầy/cô duyệt",
+      "groups": "Nhóm",
+      "groupsNote": "{count, plural, =0 {Ai cũng đã có nhóm} other {# sinh viên chưa có nhóm}}",
+      "cases": "Case study đã nộp đủ",
+      "casesNote": "nhóm nộp đủ / nhóm có case · {presented} nhóm đã trình bày",
+      "project": "Đồ án đã nộp đủ",
+      "projectDue": "Hạn {when}",
+      "projectNotOpen": "Chưa mở"
+    },
+    "tasksTitle": "Việc cần làm",
+    "tasksNone": "Không có việc gì đang chờ.",
+    "task": {
+      "importRoster": "Nhập danh sách lớp",
+      "approveJoin": "{count} sinh viên đang chờ duyệt vào lớp",
+      "placeStudents": "{count} sinh viên chưa có nhóm",
+      "createGroups": "Sinh viên đã vào lớp nhưng chưa có nhóm: tạo nhóm",
+      "confirmClaims": "{count} nhóm đã chọn case, đang chờ xác nhận và đặt hạn nộp",
+      "groupsToChoose": "{count} nhóm chưa chọn case",
+      "casesToAssign": "{count} nhóm chưa được giao case",
+      "toMark": "{count} bài đã nộp đủ, chưa chấm",
+      "openProject": "Chưa mở đồ án nhóm: đặt hạn và chọn mẫu đồ án"
+    },
+    "upcomingTitle": "14 ngày tới",
+    "upcomingNone": "Không có hạn nào trong 14 ngày tới.",
+    "upcoming": {
+      "presentation": "{group} thuyết trình",
+      "caseDeadline": "Hạn nộp case study ({count} nhóm)",
+      "caseChoiceDeadline": "Hạn chót để các nhóm chọn case",
+      "projectDeadline": "Hạn nộp đồ án nhóm"
     }
   }
 }

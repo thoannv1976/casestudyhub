@@ -526,7 +526,12 @@
     "waitingTitle": "{count} student(s) waiting for your approval",
     "approve": "Approve",
     "reject": "Reject",
-    "waiting": "Waiting for approval"
+    "waiting": "Waiting for approval",
+    "importOpen": "Import or update the class list",
+    "importClose": "Close the import",
+    "findStudent": "Find a student",
+    "findStudentHint": "Name or student ID",
+    "noMatch": "Nobody matches."
   },
   "userAdmin": {
     "title": "Users",
@@ -663,7 +668,15 @@
     "mergeHint": "Groups holding a case or an assignment are never merged.",
     "mergeSmall": "Merge small groups",
     "mergeConfirm": "Move the members of groups with at most {size} members (no case, no assignment) into other groups with room?",
-    "mergeDone": "Moved {moved} students and emptied {emptied} groups. {stuck, plural, =0 {} other {# could not move: no seats left.}}"
+    "mergeDone": "Moved {moved} students and emptied {emptied} groups. {stuck, plural, =0 {} other {# could not move: no seats left.}}",
+    "addGroups": "Add more groups",
+    "edit": "Edit",
+    "doneEditing": "Done",
+    "showUngrouped": "Without a group ({count})",
+    "showEveryone": "Everybody ({count})",
+    "findStudent": "Find a student",
+    "findStudentHint": "Name or student ID",
+    "noMatch": "Nobody matches."
   },
   "cases": {
     "title": "Case study library",
@@ -1399,7 +1412,10 @@
     "template": {
       "standard": "Group Project A — business plan (deck, report, video)",
       "ecom-app": "ECOM OCT 2026 — build an app (report, slides, video, app, code)"
-    }
+    },
+    "summary": "Deadline {when} · {template}",
+    "change": "Change the deadline or brief",
+    "closeChange": "Close"
   },
   "overview": {
     "title": "Class overview",
@@ -1795,6 +1811,59 @@
       "classAverage": "Class average",
       "questions": "Questions asked",
       "attendance": "Attendance (out of 10)"
+    }
+  },
+  "classMenu": {
+    "label": "Class menu",
+    "waiting": "{count} waiting",
+    "home": "Class home",
+    "students": "Students & groups",
+    "cases": "Case study",
+    "presentations": "Presentations",
+    "project": "Group project",
+    "tracking": "Tracking",
+    "settings": "Class settings",
+    "sub": {
+      "board": "Draw & sessions",
+      "questions": "Questions & answers",
+      "overview": "Class overview",
+      "report": "Class report",
+      "participation": "Participation & attendance"
+    }
+  },
+  "classHome": {
+    "tile": {
+      "students": "Students signed up",
+      "studentsNote": "signed up / on the class list",
+      "studentsWaiting": "{count, plural, one {# student waits} other {# students wait}} for your approval",
+      "groups": "Groups",
+      "groupsNote": "{count, plural, =0 {Everybody has a group} one {# student without a group} other {# students without a group}}",
+      "cases": "Case study handed in",
+      "casesNote": "groups with everything in / groups with a case · {presented} presented",
+      "project": "Group project handed in",
+      "projectDue": "Due {when}",
+      "projectNotOpen": "Not opened yet"
+    },
+    "tasksTitle": "Waiting on you",
+    "tasksNone": "Nothing is waiting on you.",
+    "task": {
+      "importRoster": "Import the class list",
+      "approveJoin": "{count, plural, one {# student waits} other {# students wait}} for your approval to join",
+      "placeStudents": "{count, plural, one {# student has} other {# students have}} no group yet",
+      "createGroups": "Students have joined but there are no groups yet: create them",
+      "confirmClaims": "{count, plural, one {# group has} other {# groups have}} chosen a case and {count, plural, one {waits} other {wait}} for you to confirm it and set the deadline",
+      "groupsToChoose": "{count, plural, one {# group has} other {# groups have}} not chosen a case yet",
+      "casesToAssign": "{count, plural, one {# group has} other {# groups have}} no case yet",
+      "toMark": "{count, plural, one {# piece of work is} other {# pieces of work are}} handed in in full and not marked yet",
+      "openProject": "The group project is not open yet: set its deadline and brief"
+    },
+    "upcomingTitle": "Next 14 days",
+    "upcomingNone": "Nothing falls due in the next 14 days.",
+    "upcoming": {
+      "presentation": "{group} presents",
+      "caseDeadline": "Case study deadline ({count, plural, one {# group} other {# groups}})",
+      "caseChoiceDeadline": "Last moment for groups to choose a case",
+      "projectDeadline": "Group project deadline"
     }
   }
 }

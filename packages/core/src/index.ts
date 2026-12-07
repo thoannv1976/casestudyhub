@@ -41,6 +41,7 @@ export * from './ai/tutor';
 export * from './dashboard/dashboard';
 export * from './dashboard/class-overview';
 export * from './dashboard/student-overview';
+export * from './dashboard/class-desk';
 export * from './dossier/dossier';
 export * from './ai/diagnostics';
 export * from './settings/settings';

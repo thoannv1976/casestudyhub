@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import {
   PROJECT_TEMPLATES,
   fromZonedInput,
@@ -67,6 +67,9 @@ export function ProjectManager({
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Once the project is set, its deadline form folds into one line. */
+  const [changing, setChanging] = useState(false);
+  const format = useFormatter();
 
   /** How many groups may present, and by when they must put a hand up. */
   async function saveSlots(event: React.FormEvent<HTMLFormElement>) {
@@ -168,6 +171,7 @@ export function ProjectManager({
         return;
       }
       setNotice(deadline ? t('deadlineMoved') : t('scheduled'));
+      setChanging(false);
       router.refresh();
     } finally {
       setBusy(false);
@@ -182,43 +186,66 @@ export function ProjectManager({
       {errorKey ? <Alert tone="error">{tError(errorKey)}</Alert> : null}
       {notice ? <Alert tone="success">{notice}</Alert> : null}
 
-      <form onSubmit={save} className="space-y-4">
-        <Field
-          label={t('templateLabel')}
-          htmlFor="projectTemplate"
-          hint={templateLocked ? t('templateLocked') : t('templateHint')}
-        >
-          <Select
-            id="projectTemplate"
-            name="template"
-            defaultValue={template}
-            disabled={templateLocked}
+      {deadline ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-medium" data-testid="project-summary">
+            {t('summary', {
+              when: format.dateTime(new Date(deadline), {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              }),
+              template: t(`template.${template}`),
+            })}
+          </p>
+          <Button
+            variant="ghost"
+            aria-expanded={changing}
+            onClick={() => setChanging((open) => !open)}
           >
-            {PROJECT_TEMPLATES.map((option) => (
-              <option key={option} value={option}>
-                {t(`template.${option}`)}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t('deadlineLabel')} htmlFor="projectDeadline" hint={t('deadlineHint')}>
-            <Input
-              id="projectDeadline"
-              name="projectDeadline"
-              type="datetime-local"
-              defaultValue={toZonedInput(deadline)}
-              required
-            />
-          </Field>
-          <Field label={t('reason')} htmlFor="projectReason" hint={t('reasonHint')}>
-            <Input id="projectReason" name="reason" minLength={10} required />
-          </Field>
+            {changing ? t('closeChange') : t('change')}
+          </Button>
         </div>
-        <Button type="submit" disabled={busy}>
-          {deadline ? t('saveDeadline') : t('schedule')}
-        </Button>
-      </form>
+      ) : null}
+
+      {deadline === null || changing ? (
+        <form onSubmit={save} className="space-y-4">
+          <Field
+            label={t('templateLabel')}
+            htmlFor="projectTemplate"
+            hint={templateLocked ? t('templateLocked') : t('templateHint')}
+          >
+            <Select
+              id="projectTemplate"
+              name="template"
+              defaultValue={template}
+              disabled={templateLocked}
+            >
+              {PROJECT_TEMPLATES.map((option) => (
+                <option key={option} value={option}>
+                  {t(`template.${option}`)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={t('deadlineLabel')} htmlFor="projectDeadline" hint={t('deadlineHint')}>
+              <Input
+                id="projectDeadline"
+                name="projectDeadline"
+                type="datetime-local"
+                defaultValue={toZonedInput(deadline)}
+                required
+              />
+            </Field>
+            <Field label={t('reason')} htmlFor="projectReason" hint={t('reasonHint')}>
+              <Input id="projectReason" name="reason" minLength={10} required />
+            </Field>
+          </div>
+          <Button type="submit" disabled={busy}>
+            {deadline ? t('saveDeadline') : t('schedule')}
+          </Button>
+        </form>
+      ) : null}
 
       {deadline === null ? null : (
         <form onSubmit={saveSlots} className="space-y-4">

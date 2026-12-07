@@ -124,9 +124,10 @@ async function quickScore(p: Page, sessionUrl: string, score: string) {
   await expect(p.getByTestId('alert-success')).toContainText('Recorded');
 }
 
-async function signInLecturer(page: Page, classId: string) {
+/** Signs the lecturer in on one page of the class menu (the class home by default). */
+async function signInLecturer(page: Page, classId: string, section = '') {
   await signIn(page, LECTURER.email, LECTURER.password);
-  await page.goto(`/en/teaching/${classId}`);
+  await page.goto(`/en/teaching/${classId}${section}`);
 }
 
 test('class', async ({ page, browser, baseURL }) => {
@@ -258,7 +259,7 @@ test('class', async ({ page, browser, baseURL }) => {
     viewport: DESKTOP,
   });
   const lp = await lecturerWindow.newPage();
-  await signInLecturer(lp, classId);
+  await signInLecturer(lp, classId, '/cases');
   await lp
     .getByTestId('class-deadline-panel')
     .getByRole('button', { name: 'Update the deadline and set new choices' })
@@ -397,7 +398,7 @@ test('class', async ({ page, browser, baseURL }) => {
   await handInLink(others.ECD004!, classId, true, false); // group 2: deck only
 
   // ===== The lecturer draws =====
-  await signInLecturer(page, classId);
+  await signInLecturer(page, classId, '/presentations');
   await caption(page, 'Lecturer: draw the presenting groups');
   const drawPanel = page.getByTestId('draw-panel');
   await drawPanel.getByRole('radio', { name: '2 groups' }).check();
@@ -601,7 +602,7 @@ test('class', async ({ page, browser, baseURL }) => {
 
   // ===== Group 4 presents; the student is presenting =====
   await caption(page, 'Start the next group');
-  await page.goto(`/en/teaching/${classId}`);
+  await page.goto(`/en/teaching/${classId}/presentations`);
   await pick('Group 4').getByRole('button', { name: 'Start the presentation' }).click();
   await page.waitForURL(/\/sessions\//);
   const session2 = new URL(page.url()).pathname;
@@ -656,7 +657,7 @@ test('class', async ({ page, browser, baseURL }) => {
   await page.getByRole('button', { name: 'End session' }).click();
   await expect(page.getByText('Finished').first()).toBeVisible();
 
-  await page.goto(`/en/teaching/${classId}`);
+  await page.goto(`/en/teaching/${classId}/presentations`);
   await shot(page, 'c06-draw-progress', [
     {
       target: page.getByTestId('draw-progress'),

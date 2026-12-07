@@ -1,0 +1,123 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import type { ClassMenuCounts, ClassMenuSection } from '@casestudyhub/core';
+import { Link, usePathname } from '@/i18n/navigation';
+import { SECTION_PATH, sectionOfPath } from './class-sections';
+
+/**
+ * The menu of one class, the same on every page of it. Each entry is a page
+ * of its own, so the browser's Back button, a bookmark and a link sent to a
+ * teaching assistant all land in the right place.
+ *
+ * The colour under an entry is the colour of its blocks: green for students
+ * and groups, blue for the case study, orange for the group project.
+ */
+
+interface Entry {
+  id: ClassMenuSection;
+  /** Path after `/teaching/<class>`. */
+  path: string;
+  /** Edge colour of the entry when open. */
+  edge: string;
+  /** Pages one level down, shown under the menu while the entry is open. */
+  sub?: { id: string; path: string }[];
+}
+
+const ENTRIES: Entry[] = [
+  { id: 'home', path: SECTION_PATH.home, edge: 'var(--color-brand-500)' },
+  { id: 'students', path: SECTION_PATH.students, edge: 'var(--tint-class-edge)' },
+  { id: 'cases', path: SECTION_PATH.cases, edge: 'var(--tint-case-edge)' },
+  {
+    id: 'presentations',
+    path: SECTION_PATH.presentations,
+    edge: 'var(--tint-case-edge)',
+    sub: [
+      { id: 'board', path: '/presentations' },
+      { id: 'questions', path: '/questions' },
+    ],
+  },
+  { id: 'project', path: SECTION_PATH.project, edge: 'var(--tint-project-edge)' },
+  {
+    id: 'tracking',
+    path: SECTION_PATH.tracking,
+    edge: 'var(--color-brand-500)',
+    sub: [
+      { id: 'overview', path: '/overview' },
+      { id: 'report', path: '/report' },
+      { id: 'participation', path: '/participation' },
+    ],
+  },
+  { id: 'settings', path: SECTION_PATH.settings, edge: 'var(--text-muted)' },
+];
+
+export function ClassMenu({ classId, counts }: { classId: string; counts: ClassMenuCounts }) {
+  const t = useTranslations('classMenu');
+  const pathname = usePathname();
+  const base = `/teaching/${classId}`;
+  const rest = pathname.startsWith(base) ? pathname.slice(base.length) : '';
+  const open = sectionOfPath(rest);
+  const openEntry = ENTRIES.find((entry) => entry.id === open);
+  const waiting: Partial<Record<ClassMenuSection, number>> = {
+    students: counts.students,
+    cases: counts.cases,
+  };
+
+  return (
+    <nav aria-label={t('label')} data-testid="class-menu">
+      <ul className="flex gap-1 overflow-x-auto border-b border-[var(--border-subtle)]">
+        {ENTRIES.map((entry) => {
+          const active = entry.id === open;
+          const count = waiting[entry.id] ?? 0;
+          return (
+            <li key={entry.id} className="shrink-0">
+              <Link
+                href={`${base}${entry.path}`}
+                aria-current={active ? 'page' : undefined}
+                className={`-mb-px inline-flex items-center gap-2 border-b-[3px] px-3 py-2.5 text-sm whitespace-nowrap transition-colors ${
+                  active
+                    ? 'font-semibold'
+                    : 'text-muted border-transparent hover:text-[var(--text-strong)]'
+                }`}
+                style={active ? { borderColor: entry.edge } : undefined}
+              >
+                {t(entry.id)}
+                {count > 0 ? (
+                  <span
+                    className="inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--tone-danger-bg)] px-1.5 text-xs font-semibold text-[var(--tone-danger-fg)]"
+                    aria-label={t('waiting', { count })}
+                  >
+                    {count}
+                  </span>
+                ) : null}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+
+      {openEntry?.sub ? (
+        <ul className="mt-3 flex flex-wrap gap-2" aria-label={t(openEntry.id)}>
+          {openEntry.sub.map((item) => {
+            const here = rest === item.path || rest.startsWith(`${item.path}/`);
+            return (
+              <li key={item.id}>
+                <Link
+                  href={`${base}${item.path}`}
+                  aria-current={here ? 'page' : undefined}
+                  className={`inline-flex rounded-full px-3 py-1 text-sm ${
+                    here
+                      ? 'bg-[var(--surface-muted)] font-semibold'
+                      : 'text-muted hover:text-[var(--text-strong)]'
+                  }`}
+                >
+                  {t(`sub.${item.id}`)}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </nav>
+  );
+}
