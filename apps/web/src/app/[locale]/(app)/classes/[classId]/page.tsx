@@ -31,6 +31,7 @@ import { Alert } from '@/components/ui/form';
 import { GroupPicker } from './group-picker';
 import { GroupWorkspace } from './group-workspace';
 import { VolunteerCard } from './volunteer-card';
+import { BlockHeading, WorkSummary, requiredTally } from './work-blocks';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,6 +63,7 @@ export default async function StudentClassPage({
   const tVolunteer = await getTranslations('volunteer');
   const tError = await getTranslations('errors');
   const tParticipation = await getTranslations('participation');
+  const tPage = await getTranslations('classPage');
 
   const details = await getClassById(classId);
   if (!details) notFound();
@@ -197,15 +199,169 @@ export default async function StudentClassPage({
       })),
   );
 
+  // What each block says when there is nothing to hand in yet, and why: a
+  // block that simply vanished is what made two pieces of work look like one.
+  const caseEmpty = !membership
+    ? tPage('joinGroupFirst')
+    : picker && !ownGroupHasCase
+      ? tPage('chooseCaseAbove')
+      : tPage('noCaseYet');
+  const projectEmpty = !membership ? tPage('joinGroupFirst') : tPage('projectNotOpen');
+
+  const caseSummary = cards.reduce(
+    (sum, card) => {
+      const tally = requiredTally(card.policy.deliverables, card.submissions);
+      return {
+        done: sum.done + tally.done,
+        total: sum.total + tally.total,
+        deadline:
+          sum.deadline === null || card.assignment.submissionDeadline < sum.deadline
+            ? card.assignment.submissionDeadline
+            : sum.deadline,
+      };
+    },
+    { done: 0, total: 0, deadline: null as string | null },
+  );
+  const projectSummary = project
+    ? requiredTally(project.deliverables, projectSubmissions)
+    : { done: 0, total: 0 };
+  const ownGroupName = membership ? groupNameOf(membership.groupId) : null;
+
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{details.className}</h1>
-        <p className="text-muted mt-2 font-mono text-sm">{details.classCode}</p>
+        <p className="text-muted mt-2 text-sm">
+          <span className="font-mono">{details.classCode}</span>
+          {ownGroupName ? (
+            <span className="ml-3">{tPage('yourGroup', { group: ownGroupName })}</span>
+          ) : null}
+        </p>
       </div>
 
+      <nav aria-label={tPage('summaryLabel')} className="grid gap-3 sm:grid-cols-2">
+        <WorkSummary
+          href="#case-study"
+          tint="case"
+          number={1}
+          title={tPage('caseTitle')}
+          deadline={caseSummary.deadline}
+          done={caseSummary.done}
+          total={caseSummary.total}
+          emptyText={caseSummary.total === 0 ? caseEmpty : null}
+        />
+        <WorkSummary
+          href="#group-project"
+          tint="project"
+          number={2}
+          title={tPage('projectTitle')}
+          deadline={project?.submissionDeadline ?? null}
+          done={projectSummary.done}
+          total={projectSummary.total}
+          emptyText={project ? null : projectEmpty}
+        />
+      </nav>
+
+      <Card tint="case" id="case-study" testId="block-case-study">
+        <BlockHeading number={1} title={tPage('caseTitle')} hint={tPage('caseHint')} />
+        <div className="mt-5 space-y-5">
+          {picker ? (
+            <CasePicker
+              classId={classId}
+              deadline={details.caseSelectionDeadline ?? null}
+              ownGroupHasCase={ownGroupHasCase}
+              // Whether the window is open was decided by the server, with the
+              // server's clock: the deadline is the same for everybody in the class.
+              canChoose={Boolean(membership?.groupId) && picker.open && user.role === 'student'}
+              cases={picker.cases.map((row) => ({
+                study: {
+                  id: row.study.id,
+                  caseCode: row.study.caseCode,
+                  title: row.study.title,
+                  company: row.study.company,
+                },
+                takenByGroupNames: row.claims.map((claim) => groupNameOf(claim.groupId)),
+                takenByOwnGroup: row.claims.some((claim) => claim.groupId === membership?.groupId),
+                capacity: row.capacity,
+              }))}
+            />
+          ) : null}
+
+          {cards.length === 0 ? (
+            <p className="text-sm font-medium" data-testid="case-empty">
+              {caseEmpty}
+            </p>
+          ) : null}
+
+          {cards.map((card) => (
+            <div key={card.assignment.id} className="surface-card rounded-xl p-4 sm:p-5">
+              <GroupWorkspace
+                targetId={card.assignment.id}
+                deliverables={[...card.policy.deliverables]}
+                submissions={card.submissions}
+                subjectLabel={tWorkspace('case')}
+                subject={card.caseStudy?.title ?? card.assignment.caseStudyId}
+                presentationDate={card.assignment.presentationDate}
+                submissionDeadline={card.assignment.submissionDeadline}
+                canSubmit={user.role === 'student'}
+                overdue={card.overdue}
+              />
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card tint="project" id="group-project" testId="block-group-project">
+        <BlockHeading number={2} title={tPage('projectTitle')} hint={tPage('projectHint')} />
+        <div className="mt-5 space-y-5">
+          {project ? (
+            <div className="surface-card rounded-xl p-4 sm:p-5">
+              {project.deliverables.some((item) => item.id === 'project-app-url') ? (
+                <p className="mb-4 rounded-lg bg-[var(--tone-warning-bg)] px-3 py-2 text-sm text-[var(--tone-warning-fg)]">
+                  {tPage('noPasswords')}
+                </p>
+              ) : null}
+              <GroupWorkspace
+                targetId={project.id}
+                deliverables={project.deliverables}
+                submissions={projectSubmissions}
+                subjectLabel={tProject('subjectLabel')}
+                subject={tProject('subject')}
+                submissionDeadline={project.submissionDeadline}
+                canSubmit={user.role === 'student'}
+                overdue={projectOverdue}
+              />
+            </div>
+          ) : (
+            <p className="text-sm font-medium" data-testid="project-empty">
+              {projectEmpty}
+            </p>
+          )}
+
+          {floor.project ? (
+            <div className="surface-card rounded-xl p-4 sm:p-5">
+              <CardTitle>{tVolunteer('title')}</CardTitle>
+              <div className="mt-3">
+                <VolunteerCard
+                  classId={classId}
+                  slots={floor.project.presentationSlots}
+                  taken={floor.volunteers.length}
+                  ownGroupVolunteered={ownVolunteer !== null}
+                  ownSlot={ownVolunteer?.slot ?? null}
+                  canVolunteer={
+                    floor.open && user.role === 'student' && Boolean(membership?.groupId)
+                  }
+                  closedBecause={floor.closedBecause}
+                  volunteers={floor.volunteers.map((row) => groupNameOf(row.groupId))}
+                />
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </Card>
+
       {participation ? (
-        <Card>
+        <Card tint="me">
           <CardTitle>{tParticipation('ownTitle')}</CardTitle>
           <div className="mt-2 space-y-1 text-sm" data-testid="own-participation">
             {participation.eligibleSessions === 0 ? (
@@ -227,84 +383,6 @@ export default async function StudentClassPage({
                 ) : null}
               </>
             )}
-          </div>
-        </Card>
-      ) : null}
-
-      {picker ? (
-        <CasePicker
-          classId={classId}
-          deadline={details.caseSelectionDeadline ?? null}
-          ownGroupHasCase={ownGroupHasCase}
-          // Whether the window is open was decided by the server, with the
-          // server's clock: the deadline is the same for everybody in the class.
-          canChoose={Boolean(membership?.groupId) && picker.open && user.role === 'student'}
-          cases={picker.cases.map((row) => ({
-            study: {
-              id: row.study.id,
-              caseCode: row.study.caseCode,
-              title: row.study.title,
-              company: row.study.company,
-            },
-            takenByGroupNames: row.claims.map((claim) => groupNameOf(claim.groupId)),
-            takenByOwnGroup: row.claims.some((claim) => claim.groupId === membership?.groupId),
-            capacity: row.capacity,
-          }))}
-        />
-      ) : null}
-
-      {cards.map((card) => (
-        <Card key={card.assignment.id}>
-          <CardTitle>{tWorkspace('title')}</CardTitle>
-          <div className="mt-4">
-            <GroupWorkspace
-              targetId={card.assignment.id}
-              deliverables={[...card.policy.deliverables]}
-              submissions={card.submissions}
-              subjectLabel={tWorkspace('case')}
-              subject={card.caseStudy?.title ?? card.assignment.caseStudyId}
-              presentationDate={card.assignment.presentationDate}
-              submissionDeadline={card.assignment.submissionDeadline}
-              canSubmit={user.role === 'student'}
-              overdue={card.overdue}
-            />
-          </div>
-        </Card>
-      ))}
-
-      {floor.project ? (
-        <Card>
-          <CardTitle>{tVolunteer('title')}</CardTitle>
-          <div className="mt-4">
-            <VolunteerCard
-              classId={classId}
-              slots={floor.project.presentationSlots}
-              taken={floor.volunteers.length}
-              ownGroupVolunteered={ownVolunteer !== null}
-              ownSlot={ownVolunteer?.slot ?? null}
-              canVolunteer={floor.open && user.role === 'student' && Boolean(membership?.groupId)}
-              closedBecause={floor.closedBecause}
-              volunteers={floor.volunteers.map((row) => groupNameOf(row.groupId))}
-            />
-          </div>
-        </Card>
-      ) : null}
-
-      {project ? (
-        <Card>
-          <CardTitle>{tProject('title')}</CardTitle>
-          <p className="text-muted mt-2 text-sm">{tProject('studentHint')}</p>
-          <div className="mt-4">
-            <GroupWorkspace
-              targetId={project.id}
-              deliverables={project.deliverables}
-              submissions={projectSubmissions}
-              subjectLabel={tProject('subjectLabel')}
-              subject={tProject('subject')}
-              submissionDeadline={project.submissionDeadline}
-              canSubmit={user.role === 'student'}
-              overdue={projectOverdue}
-            />
           </div>
         </Card>
       ) : null}

@@ -38,6 +38,7 @@ export const AUDIT_ACTIONS = [
   'assignment.rescheduled',
   'project.scheduled',
   'project.deadline_changed',
+  'project.template_changed',
   'project.slots_changed',
   'project.volunteer_withdrawn',
   'submission.created',

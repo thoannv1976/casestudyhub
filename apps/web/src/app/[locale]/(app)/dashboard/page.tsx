@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server';
 import { PROGRESS_TONE } from '@casestudyhub/shared';
-import { dashboardFor, getUserProfile } from '@casestudyhub/core';
+import { dashboardFor, getUserProfile, studentOverview } from '@casestudyhub/core';
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
 import { Badge, Card, CardTitle } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
+import { StudentPanels } from './student-panels';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,8 +45,13 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   const tProject = await getTranslations('project');
   const format = await getFormatter();
 
-  const [profile, board] = await Promise.all([getUserProfile(user.uid), dashboardFor(user)]);
   const isStaff = user.role === 'admin' || user.role === 'lecturer';
+  const [profile, board, panels] = await Promise.all([
+    getUserProfile(user.uid),
+    dashboardFor(user),
+    // A student's own board: done, still to do, and the class's figures.
+    isStaff ? Promise.resolve([]) : studentOverview(user),
+  ]);
 
   return (
     <div className="space-y-8">
@@ -77,9 +83,12 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
         </Card>
       ) : null}
 
+      {!isStaff && panels.length > 0 ? <StudentPanels panels={panels} /> : null}
+
       {/* Somebody with no class owes nothing by definition, and saying so in
-          two cards says it twice. The class card below carries that message. */}
-      {board.classes.length > 0 ? (
+          two cards says it twice. The class card below carries that message.
+          A student's work is in the panels above, so this is staff only. */}
+      {isStaff && board.classes.length > 0 ? (
         <Card>
           <CardTitle>{isStaff ? t('waitingOnYou') : t('yourWork')}</CardTitle>
           {!isStaff && board.withoutGroup.length > 0 ? (

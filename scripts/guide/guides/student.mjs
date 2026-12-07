@@ -74,7 +74,10 @@ export const STUDENT = {
       ],
     ],
     ['h2', '2.4 Your dashboard and your class'],
-    ['p', 'After signing in you land on the dashboard. It tells you what you still owe.'],
+    [
+      'p',
+      'After signing in you land on the dashboard. For each class it shows what is **still to do**, what is **done** and the **class statistics** (section 4.4).',
+    ],
     ['shot', 's03-dashboard'],
     ['p', 'Open **My classes** and then your class:'],
     ['shot', 's04-classes'],
@@ -115,10 +118,42 @@ export const STUDENT = {
       ],
     ],
 
-    ['h1', '4. Handing in your work'],
+    ['h1', '4. Handing in your work: two assignments'],
     [
       'p',
-      'Your class page shows **Your group’s work**: the case, the deadline and what to hand in. Two items are **required**:',
+      'Your group hands in **two separate pieces of work**, each in its own block on your class page:',
+    ],
+    [
+      'table',
+      [
+        ['Block', 'Assignment', 'When'],
+        [
+          '**1 — blue**',
+          'Case study presentation: the slides and the video your group presents in class',
+          'By the case study deadline',
+        ],
+        [
+          '**2 — orange**',
+          'Group project: the app your group builds, with its report, slides and video',
+          'By the project deadline (final weeks)',
+        ],
+      ],
+    ],
+    ['h2', '4.1 Find the two blocks'],
+    [
+      'p',
+      'At the top of your class page, two summary boxes show how far each assignment has got and its deadline. Click one to jump to its block.',
+    ],
+    ['shot', 's08b-two-blocks'],
+    [
+      'note',
+      'A block that has nothing to hand in yet says why: your group has no case yet, or the lecturer has not opened the group project yet. It never disappears.',
+    ],
+
+    ['h2', '4.2 Assignment 1 — the case study presentation'],
+    [
+      'p',
+      'The blue block shows your case, the deadline and what to hand in. Two items are **required**:',
     ],
     [
       'table',
@@ -139,7 +174,7 @@ export const STUDENT = {
     ['shot', 's07-hand-in'],
     [
       'p',
-      'Any member can hand in for the group. Handing in again creates a **new version**; the latest one counts and every version is kept.',
+      'Any member can hand in for the group. A file is uploaded as soon as you choose it. Handing in again creates a **new version**; the latest one counts and every version is kept. The bar at the top of the block shows how many required items are in.',
     ],
     ['shot', 's08-handed-in'],
     [
@@ -153,6 +188,53 @@ export const STUDENT = {
     [
       'p',
       'The other boxes (role allocation sheet, reference list, AI usage disclosure, case analysis report) are optional unless your lecturer asks for them.',
+    ],
+
+    ['h2', '4.3 Assignment 2 — the group project'],
+    [
+      'p',
+      'The orange block appears once your lecturer opens the project. It has its own deadline. For ECOM OCT 2026 (build an app) it asks for:',
+    ],
+    [
+      'table',
+      [
+        ['Item', 'Format'],
+        ['Product report — Word file (15–20 pages) *', 'Upload .docx'],
+        ['Product report — PDF *', 'Upload .pdf'],
+        ['Product slides — PowerPoint file (12–15 slides) *', 'Upload .pptx'],
+        ['Product slides — PDF *', 'Upload .pdf'],
+        [
+          'Team video — 3 minutes per member *',
+          'Paste a YouTube, Google Drive or OneDrive link the lecturer can open',
+        ],
+        ['Video timing sheet — who speaks from when to when *', 'Upload PDF, Word or an image'],
+        ['App URL on Google Cloud (Cloud Run) *', 'Paste the link'],
+        ['Source code *', 'Paste a repository link, or a Drive link to the ZIP'],
+        ['Handover pack — README plus cloud and Firebase screenshots *', 'Upload one PDF'],
+        ['AI usage log and disclosure (optional)', 'Upload PDF or Word'],
+      ],
+    ],
+    ['p', '* required. Files are uploaded; links are pasted and submitted.'],
+    ['shot', 's08c-project'],
+    [
+      'warn',
+      [
+        '**Never** hand in passwords or demo accounts here. Send the demo accounts to your lecturer privately, as the project brief says.',
+        'Keep the app URL and the video link working until marking is finished.',
+        'Do not hand the project in the blue case study block, or the case study in the orange block.',
+      ],
+    ],
+
+    ['h2', '4.4 Your dashboard: done, still to do, class statistics'],
+    ['p', 'The dashboard keeps track for you, one panel per class:'],
+    ['shot', 's08d-student-board'],
+    [
+      'bullets',
+      [
+        '**Still to do** (red): every item your group still owes, for both assignments, overdue first; a question or a score you still owe in a presentation that is running. Click an item to go straight to it.',
+        '**Done** (green): what your group has handed in, with version and time; how many presentations you asked a question in and scored.',
+        '**Class statistics** (purple): how many groups have handed in everything, how many presentations have been held, and your questions and attendance against the class average. No other group or student is named.',
+      ],
     ],
 
     ['h1', '5. Presentation day'],
@@ -309,6 +391,11 @@ export const STUDENT = {
         ['First week', 'Group agreed; case chosen (or given by the lecturer)', '☐'],
         ['Before the deadline', 'Presentation handed in (file or link)', '☐'],
         ['Before the deadline', 'YouTube video link handed in (Unlisted or Public)', '☐'],
+        [
+          'Before the project deadline',
+          'All required group project items handed in (orange block)',
+          '☐',
+        ],
         [
           'Every session',
           'Phone charged; one question to each presenting group; score each group',

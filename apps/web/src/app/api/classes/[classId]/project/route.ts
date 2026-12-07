@@ -6,6 +6,7 @@ import {
   findMembership,
   getClassProject,
   listProjectVolunteers,
+  parseProjectTemplate,
   setProjectDeadline,
   setProjectPresentationSlots,
   volunteerToPresent,
@@ -47,12 +48,22 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ cla
     const { classId } = await context.params;
     await assertCanManageClass(actor, classId);
 
-    const body = (await request.json()) as { deadline?: string; reason?: string };
+    const body = (await request.json()) as {
+      deadline?: string;
+      reason?: string;
+      template?: unknown;
+    };
     if (!body.deadline || !body.reason?.trim()) {
       throw new AppError('VALIDATION_FAILED', 'errors.reasonRequired');
     }
 
-    const project = await setProjectDeadline(actor, classId, body.deadline, body.reason);
+    const project = await setProjectDeadline(
+      actor,
+      classId,
+      body.deadline,
+      body.reason,
+      parseProjectTemplate(body.template),
+    );
     return NextResponse.json({ project });
   } catch (error) {
     return respondWithError(error);

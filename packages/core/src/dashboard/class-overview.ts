@@ -2,6 +2,7 @@ import {
   COLLECTIONS,
   assignmentProgress,
   currentVersionsOf,
+  deliverablesOfProjectTemplate,
   gradeSchema,
   lecturerAssessmentSchema,
   projectTargetId,
@@ -254,7 +255,7 @@ export async function classOverview(
           groupId: group.id,
           subject: null,
           submissionDeadline: project.deadline,
-          required: policy.projectDeliverables,
+          required: deliverablesOfProjectTemplate(project.template, policy),
           // What the awards were worth under the version the project froze,
           // not under whatever the framework says today.
           bonusPoints:

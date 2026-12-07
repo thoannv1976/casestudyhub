@@ -665,6 +665,13 @@ test('the group sees what it owes and hands in the slides', async ({ page }) => 
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/classes\/.+/);
 
+  // Two pieces of work, two blocks, both on the page whether or not the
+  // project has been opened yet: the case study is not mistaken for the only
+  // place to hand work in.
+  await expect(page.getByRole('heading', { name: 'Case study presentation' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Group project', exact: true })).toBeVisible();
+  await expect(page.getByTestId('block-case-study')).toContainText('required items handed in');
+
   const slides = page.getByRole('listitem').filter({ hasText: 'Presentation slides' });
   await expect(slides).toContainText('Not handed in');
 
@@ -2313,6 +2320,13 @@ test('the dashboard shows a student what they owe and what was marked', async ({
 
   // The mark published earlier in this run.
   await expect(page.getByTestId('dashboard-marks')).toContainText('Amazon');
+
+  // Their own board for the class: what is done, what is left, and the class
+  // in figures - the slides handed in earlier are on the done side.
+  const panel = page.getByTestId('student-panel').first();
+  await expect(panel.getByRole('heading', { name: 'Still to do' })).toBeVisible();
+  await expect(panel.getByTestId('student-done')).toContainText('Presentation slides');
+  await expect(panel.getByTestId('student-stats')).toContainText('Students');
 });
 
 test('the dashboard shows a lecturer only what is waiting on them', async ({ page }) => {
@@ -3006,7 +3020,7 @@ test('a second case gets its own work area, not a replacement for the first', as
 
   // Two work areas, soonest presentation first, and the older case still holds
   // everything the group handed in.
-  const areas = page.getByRole('heading', { name: "Your group's work" });
+  const areas = page.getByTestId('block-case-study').getByTestId('workspace-progress');
   await expect(areas).toHaveCount(2);
   await expect(page.getByText('Amazon').first()).toBeVisible();
   await expect(page.getByText('Walmart').first()).toBeVisible();

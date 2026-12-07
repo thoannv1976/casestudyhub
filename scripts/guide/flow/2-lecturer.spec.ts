@@ -397,4 +397,30 @@ test('lecturer', async ({ page }) => {
     },
     { target: manager.getByText(/^Still missing/).first(), note: 'What a group still owes.' },
   ]);
+
+  // --- The class group project: a separate piece of work, its own deadline ---
+  await caption(page, 'Open the group project');
+  const project = page.getByTestId('project-manager');
+  await project.locator('#projectTemplate').selectOption('ecom-app');
+  await project.locator('#projectDeadline').fill(daysFromNow(42, 23, 0));
+  await project
+    .locator('#projectReason')
+    .fill('Final week of the course, as announced in week one.');
+  await shot(page, 'l15-project', [
+    {
+      target: project.locator('#projectTemplate'),
+      note: 'The project brief: ECOM OCT 2026 (build an app) asks for the report, slides, video, app URL, code and handover pack. It can be changed until the first group hands something in.',
+    },
+    {
+      target: project.locator('#projectDeadline'),
+      note: 'One project deadline for the whole class.',
+    },
+    { target: project.locator('#projectReason'), note: 'A short reason, kept in the record.' },
+    {
+      target: project.getByRole('button', { name: 'Set the deadline' }),
+      note: 'Open the project: every group sees its own hand-in block at once.',
+    },
+  ]);
+  await project.getByRole('button', { name: 'Set the deadline' }).click();
+  await expect(page.getByTestId('alert-success').first()).toBeVisible();
 });

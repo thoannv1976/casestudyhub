@@ -47,6 +47,20 @@
 
   --shadow-card: 0 1px 2px rgb(15 47 32 / 0.04), 0 1px 3px rgb(15 47 32 / 0.06);
   --shadow-card-hover: 0 2px 4px rgb(15 47 32 / 0.06), 0 4px 12px rgb(15 47 32 / 0.08);
+
+  /* One colour per kind of block, so a student finds "the case study" or "the
+     group project" by colour before reading a word. A tinted ground with a
+     stronger edge; text on every ground still clears 4.5:1. */
+  --tint-case-bg: #eef4fd;
+  --tint-case-edge: #2f6fc4;
+  --tint-project-bg: #fdf5e6;
+  --tint-project-edge: #c27c12;
+  --tint-class-bg: #eef7f1;
+  --tint-class-edge: #2b8659;
+  --tint-me-bg: #f3effb;
+  --tint-me-edge: #7454c0;
+  --tint-todo-bg: #fdf0ef;
+  --tint-todo-edge: #c2413a;
 }
 
 :root[data-theme='dark'] {
@@ -73,6 +87,17 @@
      withhold, so depth comes from the border instead. */
   --shadow-card: none;
   --shadow-card-hover: 0 0 0 1px var(--color-brand-400);
+
+  --tint-case-bg: #111c2c;
+  --tint-case-edge: #4b8fe0;
+  --tint-project-bg: #241c0e;
+  --tint-project-edge: #e0a03a;
+  --tint-class-bg: #0f2119;
+  --tint-class-edge: #47a273;
+  --tint-me-bg: #1b1629;
+  --tint-me-edge: #a48be6;
+  --tint-todo-bg: #2a1413;
+  --tint-todo-edge: #ef7d75;
 }
 
 @layer base {
@@ -126,6 +151,50 @@
     color: var(--text-muted);
   }
 
+  /* A block tinted by what it is about. The edge carries the colour for
+     anybody who cannot tell the grounds apart. */
+  .tint-case,
+  .tint-project,
+  .tint-class,
+  .tint-me,
+  .tint-todo {
+    border: 1px solid var(--border-subtle);
+    border-left-width: 5px;
+    box-shadow: var(--shadow-card);
+  }
+  .tint-case {
+    background-color: var(--tint-case-bg);
+    border-left-color: var(--tint-case-edge);
+  }
+  .tint-project {
+    background-color: var(--tint-project-bg);
+    border-left-color: var(--tint-project-edge);
+  }
+  .tint-class {
+    background-color: var(--tint-class-bg);
+    border-left-color: var(--tint-class-edge);
+  }
+  .tint-me {
+    background-color: var(--tint-me-bg);
+    border-left-color: var(--tint-me-edge);
+  }
+  .tint-todo {
+    background-color: var(--tint-todo-bg);
+    border-left-color: var(--tint-todo-edge);
+  }
+  .tint-case .tint-number {
+    background-color: var(--tint-case-edge);
+  }
+  .tint-project .tint-number {
+    background-color: var(--tint-project-edge);
+  }
+
+  /* A deliverable already handed in: a quiet green edge, so what is left
+     stands out by being the plain ones. */
+  .deliverable-done {
+    border-left: 4px solid var(--color-brand-500);
+  }
+
   /*
    * Every page names itself the same way, so the rule goes here rather than
    * into fifteen page components that would drift apart. The short brand rule
@@ -155,6 +224,15 @@
    * columns on a wide table.
    */
   .surface-card table thead tr {
+    background-color: var(--surface-muted);
+  }
+
+  /* A table sitting straight on a tinted block gets a white ground of its own,
+     so the rows read as a table and not as text on coloured paper. */
+  :is(.tint-case, .tint-project, .tint-class, .tint-me, .tint-todo) table {
+    background-color: var(--surface-raised);
+  }
+  :is(.tint-case, .tint-project, .tint-class, .tint-me, .tint-todo) table thead tr {
     background-color: var(--surface-muted);
   }
 

@@ -280,8 +280,8 @@ test('class', async ({ page, browser, baseURL }) => {
   await videoItem(page).locator('input[name="url"]').fill(YOUTUBE);
   await shot(page, 's07-hand-in', [
     {
-      target: deckItem(page).locator('input[type="file"]'),
-      note: 'Presentation: upload a PDF or PowerPoint file…',
+      target: deckItem(page).getByText('Choose a new version'),
+      note: 'Presentation: upload a PDF or PowerPoint file — it is uploaded as soon as you choose it…',
     },
     {
       target: deckItem(page).locator('input[name="url"]'),
@@ -322,6 +322,74 @@ test('class', async ({ page, browser, baseURL }) => {
       note: 'Your video link is recorded.',
     },
   ]);
+
+  // ===== Two assignments, two blocks =====
+  await caption(page, 'Two assignments, two places to hand in');
+  await page.reload();
+  const summary = page.getByRole('navigation', { name: 'Your two assignments' });
+  await shot(
+    page,
+    's08b-two-blocks',
+    [
+      {
+        target: summary.getByRole('link').first(),
+        note: 'Assignment 1, the case study presentation (blue): how many required items are in, and the deadline. Click to jump to it.',
+      },
+      {
+        target: summary.getByRole('link').nth(1),
+        note: 'Assignment 2, the group project (orange): a separate piece of work with its own deadline.',
+      },
+    ],
+    { scrollTo: page.locator('h1') },
+  );
+
+  await caption(page, 'Hand in the group project');
+  const projectBlock = page.getByTestId('block-group-project');
+  const appUrl = projectBlock.getByRole('listitem').filter({ hasText: 'App URL on Google Cloud' });
+  await appUrl.locator('input[name="url"]').fill('https://group4-shop-demo.a.run.app');
+  await shot(page, 's08c-project', [
+    {
+      target: projectBlock.getByRole('heading', { name: 'Group project', exact: true }),
+      note: 'The group project block. Hand the project in here, not in the case study block.',
+    },
+    {
+      target: projectBlock.getByText(/Do not hand in demo-account passwords/),
+      note: 'Never put passwords here: send the demo accounts to your lecturer privately.',
+    },
+    {
+      target: projectBlock.getByTestId('workspace-progress'),
+      note: 'How many of the required project items are in.',
+    },
+    {
+      target: appUrl.locator('input[name="url"]'),
+      note: 'Links (video, app URL, source code) are pasted; files (report, slides, timing sheet, handover pack) are uploaded.',
+    },
+  ]);
+  await appUrl.getByRole('button', { name: 'Submit link' }).click();
+  await expectSuccess(page, 'version 1');
+
+  await caption(page, 'Your dashboard: done, still to do, class statistics');
+  await page.goto('/en/dashboard');
+  const board = page.getByTestId('student-panel').first();
+  await shot(
+    page,
+    's08d-student-board',
+    [
+      {
+        target: board.getByTestId('student-todo'),
+        note: 'Still to do: every item your group still owes, overdue first, with its deadline. Click one to go straight to it.',
+      },
+      {
+        target: board.getByTestId('student-done'),
+        note: 'Done: what your group has handed in, with version and time.',
+      },
+      {
+        target: board.getByTestId('student-stats'),
+        note: 'Class statistics: how many groups have handed in everything, and your questions and attendance against the class average.',
+      },
+    ],
+    { scrollTo: board },
+  );
   await signOut(page);
 
   // ===== The rest of the class hands in, off camera =====

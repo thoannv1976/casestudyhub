@@ -1,7 +1,27 @@
 import type { ReactNode } from 'react';
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`surface-card rounded-xl p-5 shadow-sm ${className}`}>{children}</div>;
+/** Which kind of block a card is, drawn as a tinted ground with a coloured edge. */
+export type CardTint = 'case' | 'project' | 'class' | 'me' | 'todo';
+
+export function Card({
+  children,
+  className = '',
+  tint,
+  id,
+  testId,
+}: {
+  children: ReactNode;
+  className?: string;
+  tint?: CardTint;
+  id?: string;
+  testId?: string;
+}) {
+  const ground = tint ? `tint-${tint}` : 'surface-card shadow-sm';
+  return (
+    <div id={id} data-testid={testId} className={`${ground} rounded-xl p-5 ${className}`}>
+      {children}
+    </div>
+  );
 }
 
 export function CardTitle({ children }: { children: ReactNode }) {

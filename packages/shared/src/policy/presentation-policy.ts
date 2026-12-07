@@ -87,6 +87,113 @@ export const DEFAULT_PROJECT_DELIVERABLES: Deliverable[] = [
   },
 ];
 
+/**
+ * What a group hands in for the ECOM OCT 2026 project, where the group builds a
+ * working e-commerce app (Group Project - ECOM OCT 2026, sections 6 and 7).
+ *
+ * A different brief from the one above, not a revision of it: a class still on
+ * that brief keeps its list. The deck and the report in PDF keep the ids the
+ * presentation room and the model already read as "the deck" and "the
+ * report", so neither has to learn a second name for the same thing.
+ *
+ * The video and the source code are links, never uploads. The brief allows a
+ * link, a three-minutes-per-member video is easily a gigabyte, and a ZIP of
+ * somebody's source code is not a file this platform should be holding.
+ */
+export const ECOM_APP_PROJECT_DELIVERABLES: Deliverable[] = [
+  {
+    id: 'project-report-source',
+    key: 'deliverables.appReportWord',
+    formats: ['DOCX'],
+    required: true,
+    maxFileSizeMb: 50,
+  },
+  {
+    id: 'project-report',
+    key: 'deliverables.appReportPdf',
+    formats: ['PDF'],
+    required: true,
+    maxFileSizeMb: 50,
+  },
+  {
+    id: 'project-pitch-deck-source',
+    key: 'deliverables.appDeckPptx',
+    formats: ['PPTX'],
+    required: true,
+    maxFileSizeMb: 100,
+  },
+  {
+    id: 'project-pitch-deck',
+    key: 'deliverables.appDeckPdf',
+    formats: ['PDF'],
+    required: true,
+    maxFileSizeMb: 100,
+  },
+  {
+    id: 'project-video',
+    key: 'deliverables.appVideo',
+    formats: ['LINK'],
+    required: true,
+    maxFileSizeMb: 0,
+  },
+  {
+    id: 'project-video-timing',
+    key: 'deliverables.appVideoTiming',
+    formats: ['PDF', 'DOCX', 'IMAGE'],
+    required: true,
+    maxFileSizeMb: 20,
+  },
+  {
+    id: 'project-app-url',
+    key: 'deliverables.appUrl',
+    formats: ['LINK'],
+    required: true,
+    maxFileSizeMb: 0,
+  },
+  {
+    id: 'project-source-code',
+    key: 'deliverables.appSourceCode',
+    formats: ['LINK'],
+    required: true,
+    maxFileSizeMb: 0,
+  },
+  {
+    id: 'project-handover',
+    key: 'deliverables.appHandover',
+    formats: ['PDF'],
+    required: true,
+    maxFileSizeMb: 50,
+  },
+  {
+    id: 'project-ai-log',
+    key: 'deliverables.appAiLog',
+    formats: ['PDF', 'DOCX'],
+    required: false,
+    maxFileSizeMb: 50,
+  },
+];
+
+/**
+ * Which brief a class project follows.
+ *
+ * `standard` is the framework's own list - the one every project set before
+ * this existed was handed in against, so it stays the default. `ecom-app` is
+ * the ECOM OCT 2026 brief.
+ */
+export const PROJECT_TEMPLATES = ['standard', 'ecom-app'] as const;
+export const projectTemplateSchema = z.enum(PROJECT_TEMPLATES);
+export type ProjectTemplate = z.infer<typeof projectTemplateSchema>;
+
+/** What a project with this template asks for, given the framework it froze. */
+export function deliverablesOfProjectTemplate(
+  template: ProjectTemplate,
+  policy: Pick<PresentationPolicy, 'projectDeliverables'>,
+): Deliverable[] {
+  return template === 'ecom-app'
+    ? [...ECOM_APP_PROJECT_DELIVERABLES]
+    : [...policy.projectDeliverables];
+}
+
 export const slideSkeletonEntrySchema = z.object({
   slide: z.number().int().positive(),
   key: z.string().min(1),

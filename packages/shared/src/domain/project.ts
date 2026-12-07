@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { projectTemplateSchema } from '../policy/presentation-policy';
 
 /**
  * The class group project.
@@ -36,6 +37,12 @@ export const classProjectSchema = z.object({
   presentationSlots: z.number().int().min(0).max(20).default(0),
   /** Volunteering closes here, if the lecturer set a date. */
   volunteerDeadline: z.string().optional(),
+  /**
+   * Which brief the project follows, and so what a group must hand in.
+   * Defaulted, so a project set before there was a choice keeps the list it
+   * was set with. Changeable only until the first group hands something in.
+   */
+  template: projectTemplateSchema.default('standard'),
 });
 export type ClassProject = z.infer<typeof classProjectSchema>;
 

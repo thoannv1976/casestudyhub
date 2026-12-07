@@ -144,7 +144,17 @@
     "projectPitchDeck": "Pitch deck (12–15 slide, PDF hoặc PPTX)",
     "projectReport": "Báo cáo dự án (20–30 trang)",
     "projectVideo": "Video của nhóm (3–5 phút, dán link)",
-    "presentationDeck": "Bài thuyết trình (file PPT/PPTX/PDF hoặc link Google Slides, Canva…)"
+    "presentationDeck": "Bài thuyết trình (file PPT/PPTX/PDF hoặc link Google Slides, Canva…)",
+    "appReportWord": "Báo cáo sản phẩm — file Word (15–20 trang)",
+    "appReportPdf": "Báo cáo sản phẩm — PDF",
+    "appDeckPptx": "Slide giới thiệu sản phẩm — file PowerPoint (12–15 slide)",
+    "appDeckPdf": "Slide giới thiệu sản phẩm — PDF",
+    "appVideo": "Video nhóm — mỗi người 3 phút (link)",
+    "appVideoTiming": "Bảng thời gian video (ai nói lúc nào)",
+    "appUrl": "URL app trên Google Cloud (Cloud Run)",
+    "appSourceCode": "Mã nguồn (link kho mã hoặc Drive)",
+    "appHandover": "Hồ sơ bàn giao — README + ảnh minh chứng (PDF)",
+    "appAiLog": "Nhật ký và khai báo sử dụng AI"
   },
   "slides": {
     "cover": "Trang bìa: tên case, tên nhóm, thành viên và vai trò",
@@ -373,7 +383,8 @@
     "redrawReasonRequired": "Hãy ghi lý do bốc lại (ví dụ: nhóm vắng).",
     "redrawReasonTooLong": "Lý do tối đa 300 ký tự.",
     "quickScoreOutOfRange": "Điểm phải là số nguyên từ 1 đến 10.",
-    "notAPresenter": "Chỉ chấm được thành viên của nhóm đang trình bày."
+    "notAPresenter": "Chỉ chấm được thành viên của nhóm đang trình bày.",
+    "projectTemplateLocked": "Đã có nhóm nộp bài đồ án, nên không đổi mẫu đồ án được nữa."
   },
   "auth": {
     "signInTitle": "Đăng nhập",
@@ -792,7 +803,17 @@
       "YOUTUBE": "Link YouTube"
     },
     "linkPlaceholder": "https://docs.google.com/presentation/… hoặc link Canva, OneDrive",
-    "orUploadFile": "Hoặc tải file lên:"
+    "orUploadFile": "Hoặc tải file lên:",
+    "requiredProgress": "Đã nộp {done}/{total} mục bắt buộc",
+    "chooseFile": "Chọn tệp",
+    "chooseNewFile": "Chọn phiên bản mới",
+    "uploading": "Đang tải lên…",
+    "fileHint": "Tệp được tải lên ngay khi bạn chọn.",
+    "placeholders": {
+      "video": "https://www.youtube.com/watch?v=… hoặc link video Google Drive / OneDrive",
+      "appUrl": "https://app-cua-nhom-….run.app",
+      "sourceCode": "https://github.com/… hoặc link Google Drive tới file ZIP"
+    }
   },
   "session": {
     "boardTitle": "Các buổi thuyết trình",
@@ -1371,7 +1392,14 @@
     "slotNumber": "Thứ {slot}",
     "startSession": "Mở buổi",
     "withdraw": "Rút",
-    "openQuestions": "Câu hỏi"
+    "openQuestions": "Câu hỏi",
+    "templateLabel": "Mẫu đồ án",
+    "templateHint": "Quyết định mỗi nhóm phải nộp những gì. Đổi được cho đến khi có nhóm nộp bài đầu tiên.",
+    "templateLocked": "Đã khoá: đã có nhóm nộp bài theo mẫu này.",
+    "template": {
+      "standard": "Group Project A — kế hoạch kinh doanh (deck, báo cáo, video)",
+      "ecom-app": "ECOM OCT 2026 — xây app (báo cáo, slide, video, app, mã nguồn)"
+    }
   },
   "overview": {
     "title": "Bảng tổng hợp",
@@ -1712,5 +1740,60 @@
     "incomplete": "Thiếu {count} mục",
     "nextUp": "Nhóm tiếp theo trong lần bốc thăm: {name}.",
     "startNext": "Bắt đầu nhóm tiếp theo"
+  },
+  "classPage": {
+    "summaryLabel": "Hai bài cần nộp",
+    "caseTitle": "Thuyết trình case study",
+    "caseHint": "Nộp bài thuyết trình case study của nhóm ở đây: slide (file hoặc link) và video. Đây không phải đồ án nhóm.",
+    "projectTitle": "Đồ án nhóm",
+    "projectHint": "Nộp đồ án nhóm của lớp ở đây, trước hạn nộp đồ án. Đây là bài riêng, khác bài thuyết trình case study.",
+    "noPasswords": "Không nộp mật khẩu tài khoản demo ở đây. Gửi tài khoản demo riêng cho giảng viên, như đề bài yêu cầu.",
+    "joinGroupFirst": "Hãy vào một nhóm trước (xem mục Nhóm bên dưới). Bài của nhóm sẽ hiện ở đây khi bạn đã vào nhóm.",
+    "chooseCaseAbove": "Nhóm bạn chưa có case. Hãy chọn một case trong danh sách phía trên.",
+    "noCaseYet": "Nhóm bạn chưa được giao case. Ô nộp bài sẽ hiện ở đây ngay khi có case.",
+    "projectNotOpen": "Giảng viên chưa mở đồ án nhóm. Ô nộp bài sẽ hiện ở đây khi đồ án được mở.",
+    "yourGroup": "Nhóm của bạn: {group}",
+    "allHandedIn": "Đã nộp đủ",
+    "handedInCount": "Đã nộp {done}/{total} mục bắt buộc",
+    "dueOn": "Hạn {when}"
+  },
+  "studentBoard": {
+    "yourGroup": "Nhóm của bạn: {group}",
+    "todoTitle": "Việc còn phải làm",
+    "todoNone": "Hiện không còn việc nào.",
+    "doneTitle": "Đã làm",
+    "doneNone": "Chưa nộp gì.",
+    "statsTitle": "Thống kê lớp",
+    "tagCase": "Case study",
+    "tagProject": "Đồ án",
+    "by": "hạn {when}",
+    "overdue": "quá hạn",
+    "late": "nộp muộn",
+    "todo": {
+      "joinGroup": "Vào một nhóm",
+      "chooseCase": "Chọn case cho nhóm",
+      "waitCase": "Chờ giảng viên giao case cho nhóm",
+      "handIn": "Nộp: {item}",
+      "ask": "Đặt câu hỏi cho {group}",
+      "score": "Chấm điểm bài thuyết trình của {group}",
+      "volunteer": "Đăng ký cho nhóm thuyết trình đồ án"
+    },
+    "done": {
+      "asked": "Đã đặt câu hỏi ở {count}/{sessions} bài thuyết trình",
+      "scored": "Đã chấm {count}/{sessions} bài thuyết trình",
+      "presented": "Nhóm bạn đã thuyết trình"
+    },
+    "stats": {
+      "students": "Sinh viên",
+      "groups": "Nhóm",
+      "presentations": "Bài đã thuyết trình",
+      "caseComplete": "Nhóm đã nộp đủ case study",
+      "projectComplete": "Nhóm đã nộp đủ đồ án",
+      "measure": "Chỉ số",
+      "you": "Bạn",
+      "classAverage": "TB lớp",
+      "questions": "Câu hỏi đã đặt",
+      "attendance": "Chuyên cần (thang 10)"
+    }
   }
 }

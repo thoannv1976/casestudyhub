@@ -17,6 +17,17 @@ import { Badge } from '@/components/ui/card';
 const WHEN = { dateStyle: 'short', timeStyle: 'short' } as const;
 
 /**
+ * What a link field suggests, per deliverable: a video, an app and a code
+ * repository are three different kinds of address, and showing a slides link
+ * as the example for all three told students the wrong thing.
+ */
+const LINK_PLACEHOLDER_KEYS: Readonly<Record<string, string>> = {
+  'project-video': 'placeholders.video',
+  'project-app-url': 'placeholders.appUrl',
+  'project-source-code': 'placeholders.sourceCode',
+};
+
+/**
  * The group's own work area (SRS 7.3): what has to be handed in, what has been
  * handed in, and the whole version history. The history is shown rather than
  * hidden because a lecturer and a group both need to see what was in place at
@@ -118,6 +129,19 @@ export function GroupWorkspace({
     await send(deliverableId, body);
   }
 
+  const placeholderOf = (deliverable: Deliverable) => {
+    const key = LINK_PLACEHOLDER_KEYS[deliverable.id];
+    if (key) return t(key);
+    return deliverable.formats.includes('LINK')
+      ? t('linkPlaceholder')
+      : 'https://www.youtube.com/watch?v=…';
+  };
+
+  const required = deliverables.filter((deliverable) => deliverable.required);
+  const handedInIds = new Set(submissions.map((submission) => submission.deliverableId));
+  const requiredDone = required.filter((deliverable) => handedInIds.has(deliverable.id)).length;
+  const percent = required.length === 0 ? 100 : Math.round((requiredDone / required.length) * 100);
+
   const versionsOf = (deliverableId: string) =>
     submissions
       .filter((submission) => submission.deliverableId === deliverableId)
@@ -153,13 +177,38 @@ export function GroupWorkspace({
         </div>
       </dl>
 
+      <div data-testid="workspace-progress">
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <span className="font-medium">
+            {t('requiredProgress', { done: requiredDone, total: required.length })}
+          </span>
+          <span className="text-muted tabular-nums">{percent}%</span>
+        </div>
+        <div
+          className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--surface-muted)]"
+          role="progressbar"
+          aria-valuenow={percent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={t('requiredProgress', { done: requiredDone, total: required.length })}
+        >
+          <div
+            className={`h-full rounded-full ${percent === 100 ? 'bg-brand-500' : 'bg-accent-500'}`}
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+      </div>
+
       <ul className="space-y-3">
         {deliverables.map((deliverable) => {
           const versions = versionsOf(deliverable.id);
           const current = versions[0];
 
           return (
-            <li key={deliverable.id} className="surface-card rounded-xl p-4">
+            <li
+              key={deliverable.id}
+              className={`surface-card rounded-xl p-4 ${current ? 'deliverable-done' : ''}`}
+            >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold">
@@ -238,11 +287,7 @@ export function GroupWorkspace({
                     name="url"
                     type="url"
                     required
-                    placeholder={
-                      deliverable.formats.includes('LINK')
-                        ? t('linkPlaceholder')
-                        : 'https://www.youtube.com/watch?v=…'
-                    }
+                    placeholder={placeholderOf(deliverable)}
                     aria-label={t('linkFor', {
                       deliverable: tDeliverables(deliverable.key.replace('deliverables.', '')),
                     })}
@@ -256,23 +301,39 @@ export function GroupWorkspace({
               {canSubmit && acceptsLink(deliverable.formats) && acceptsFile(deliverable.formats) ? (
                 <p className="text-muted mt-2 text-xs">{t('orUploadFile')}</p>
               ) : null}
+              {/* The browser's own file button speaks the browser's language,
+                  not the page's: a class taught in English saw "Chọn tệp".
+                  The input stays, for the keyboard and for screen readers,
+                  and the label in the page's language is what is drawn. */}
               {canSubmit && acceptsFile(deliverable.formats) ? (
-                <input
-                  ref={(element) => {
-                    inputs.current[deliverable.id] = element;
-                  }}
-                  id={`submit-${deliverable.id}`}
-                  type="file"
-                  disabled={busy}
-                  aria-label={t('uploadFor', {
-                    deliverable: tDeliverables(deliverable.key.replace('deliverables.', '')),
-                  })}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) void upload(deliverable.id, file);
-                  }}
-                  className="file:bg-brand-600 mt-3 block w-full text-sm file:mr-4 file:rounded-lg file:border-0 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-white"
-                />
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <input
+                    ref={(element) => {
+                      inputs.current[deliverable.id] = element;
+                    }}
+                    id={`submit-${deliverable.id}`}
+                    type="file"
+                    disabled={busy}
+                    aria-label={t('uploadFor', {
+                      deliverable: tDeliverables(deliverable.key.replace('deliverables.', '')),
+                    })}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) void upload(deliverable.id, file);
+                    }}
+                    className="peer sr-only"
+                  />
+                  <label
+                    htmlFor={`submit-${deliverable.id}`}
+                    aria-hidden="true"
+                    className="bg-brand-600 hover:bg-brand-700 peer-focus-visible:outline-accent-500 inline-flex cursor-pointer items-center rounded-lg px-3 py-1.5 text-sm font-medium text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
+                  >
+                    {current ? t('chooseNewFile') : t('chooseFile')}
+                  </label>
+                  <span className="text-muted text-xs">
+                    {busy ? t('uploading') : t('fileHint')}
+                  </span>
+                </div>
               ) : null}
             </li>
           );

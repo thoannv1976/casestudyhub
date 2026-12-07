@@ -11,7 +11,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 process.env.GOOGLE_CLOUD_PROJECT ??= 'demo-casestudyhub';
 process.env.FIREBASE_STORAGE_BUCKET ??= 'demo-casestudyhub.appspot.com';
 
-const { getDb, dashboardFor, progressOfAssignments } = await import('@casestudyhub/core');
+const { getDb, dashboardFor, progressOfAssignments, studentOverview, setProjectDeadline } =
+  await import('@casestudyhub/core');
 const { COLLECTIONS, DEFAULT_PRESENTATION_POLICY } = await import('@casestudyhub/shared');
 
 const CLASS_ID = 'DASH-A01';
@@ -167,6 +168,9 @@ async function wipe() {
   for (const id of ['DASH-AS1', 'DASH-AS2', 'DASH-AS3']) {
     await db.collection(COLLECTIONS.lecturerAssessments).doc(id).delete();
   }
+  for (const classId of [CLASS_ID, OTHER_CLASS_ID]) {
+    await db.collection(COLLECTIONS.classProjects).doc(classId).delete();
+  }
 }
 
 beforeAll(() => {
@@ -318,5 +322,86 @@ describe('progress for a whole class', () => {
     const progress = await progressOfAssignments(assignments);
     expect(progress['DASH-AS1']?.state).toBe('overdue');
     expect(progress['DASH-AS2']?.state).toBe('complete');
+  });
+});
+
+describe('a student’s own board', () => {
+  it('splits their group’s work into done and still to do', async () => {
+    await seedAssignment('DASH-AS1', CLASS_ID, GROUP_A, 24);
+    await seedAssignment('DASH-AS2', CLASS_ID, GROUP_B, 24);
+    // One required item handed in, the rest not.
+    const [first] = required;
+    await getDb().collection(COLLECTIONS.submissions).doc('DASH-AS1__S1').set({
+      id: 'DASH-AS1__S1',
+      assignmentId: 'DASH-AS1',
+      groupId: GROUP_A,
+      deliverableId: first!.id,
+      submittedByUid: studentA.uid,
+      submittedAt: new Date().toISOString(),
+      fileName: 'deck.pdf',
+      contentType: 'application/pdf',
+      sizeBytes: 100,
+      storagePath: 'x/deck.pdf',
+      versionNumber: 1,
+      isLate: false,
+      status: 'ready',
+    });
+
+    const [panel] = await studentOverview(studentA);
+    expect(panel?.groupName).toBe('Nhom 1');
+    const handIn = panel!.todo.filter((item) => item.kind === 'handIn');
+    expect(handIn).toHaveLength(required.length - 1);
+    expect(handIn.every((item) => item.kind === 'handIn' && item.work === 'case_study')).toBe(true);
+    expect(panel!.done).toEqual([
+      expect.objectContaining({ kind: 'handedIn', deliverableKey: first!.key, version: 1 }),
+    ]);
+  });
+
+  it('gives the class figures as counts, never another group by name', async () => {
+    await seedAssignment('DASH-AS1', CLASS_ID, GROUP_A, 24);
+    await seedAssignment('DASH-AS2', CLASS_ID, GROUP_B, 24);
+    await seedEverySubmission('DASH-AS2', GROUP_B);
+
+    const [panel] = await studentOverview(studentA);
+    expect(panel!.stats).toMatchObject({
+      groups: 2,
+      students: 2,
+      caseGroups: 2,
+      caseComplete: 1,
+      projectGroups: null,
+      presentationsHeld: 0,
+    });
+    expect(JSON.stringify(panel)).not.toContain('Nhom 2');
+  });
+
+  it('asks a student with no group to join one first', async () => {
+    await enrol(CLASS_ID, outsider.uid, null);
+    const [panel] = await studentOverview(outsider);
+    expect(panel!.todo).toEqual([{ kind: 'joinGroup' }]);
+    expect(panel!.groupName).toBeNull();
+  });
+
+  it('says a group without a case is waiting for one, rather than owing nothing', async () => {
+    const [panel] = await studentOverview(studentA);
+    expect(panel!.todo).toEqual([{ kind: 'waitCase' }]);
+  });
+
+  it('lists the group project as its own work once it is set', async () => {
+    await seedAssignment('DASH-AS1', CLASS_ID, GROUP_A, 24);
+    await setProjectDeadline(
+      lecturer,
+      CLASS_ID,
+      new Date(Date.now() + 30 * 24 * HOUR).toISOString(),
+      'Final week of the course, as announced.',
+      'ecom-app',
+    );
+
+    const [panel] = await studentOverview(studentA);
+    const project = panel!.todo.filter(
+      (item) => item.kind === 'handIn' && item.work === 'group_project',
+    );
+    expect(project).toHaveLength(9);
+    expect(panel!.stats.projectGroups).toBe(2);
+    expect(panel!.stats.projectComplete).toBe(0);
   });
 });

@@ -269,14 +269,14 @@ export default async function ClassDetailPage({
         </p>
       </Card>
 
-      <Card>
+      <Card tint="class">
         <CardTitle>{t('title')}</CardTitle>
         <div className="mt-4">
           <RosterManager classId={classId} roster={roster} />
         </div>
       </Card>
 
-      <Card>
+      <Card tint="class">
         <CardTitle>{tGroups('title')}</CardTitle>
         <div className="mt-4">
           <GroupTools
@@ -295,7 +295,7 @@ export default async function ClassDetailPage({
       </Card>
 
       {assignments.length > 0 ? (
-        <Card>
+        <Card tint="case">
           <CardTitle>{tDraw('title')}</CardTitle>
           <p className="text-muted mt-2 text-sm">{tDraw('hint')}</p>
           <div className="mt-4">
@@ -309,7 +309,7 @@ export default async function ClassDetailPage({
         </Card>
       ) : null}
 
-      <Card>
+      <Card tint="case">
         <CardTitle>{tSession('boardTitle')}</CardTitle>
         <p className="text-muted mt-2 text-sm">{tSession('boardHint')}</p>
         <div className="mt-4">
@@ -324,7 +324,7 @@ export default async function ClassDetailPage({
         </div>
       </Card>
 
-      <Card>
+      <Card tint="case">
         <CardTitle>{tCaseSelection('setTitle')}</CardTitle>
         <p className="text-muted mt-2 text-sm">{tCaseSelection('setBody')}</p>
         <div className="mt-4">
@@ -370,13 +370,16 @@ export default async function ClassDetailPage({
         }))}
       />
 
-      <Card>
+      <Card tint="project">
         <CardTitle>{tProject('title')}</CardTitle>
         <p className="text-muted mt-2 text-sm">{tProject('lecturerHint')}</p>
         <div className="mt-4">
           <ProjectManager
             classId={classId}
             deadline={project?.deadline ?? null}
+            template={project?.template ?? 'ecom-app'}
+            // The brief is fixed once any group has handed something in.
+            templateLocked={projectRows.some((row) => Object.keys(row.handedIn).length > 0)}
             deliverables={projectItems}
             rows={projectRows}
             slots={project?.presentationSlots ?? 0}
@@ -385,7 +388,7 @@ export default async function ClassDetailPage({
         </div>
       </Card>
 
-      <Card>
+      <Card tint="case">
         <CardTitle>{tAssignments('classDeadlineTitle')}</CardTitle>
         <div className="mt-4">
           <ClassDeadlinePanel
@@ -408,7 +411,7 @@ export default async function ClassDetailPage({
         </div>
       </Card>
 
-      <Card>
+      <Card tint="case">
         <CardTitle>{tAssignments('title')}</CardTitle>
         <div className="mt-4">
           <AssignmentManager

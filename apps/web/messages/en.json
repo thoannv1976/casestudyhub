@@ -144,7 +144,17 @@
     "projectPitchDeck": "Pitch deck (12–15 slides, PDF or PPTX)",
     "projectReport": "Project report (20–30 pages)",
     "projectVideo": "Team video (3–5 minutes, as a link)",
-    "presentationDeck": "Presentation (PPT/PPTX/PDF file, or a Google Slides, Canva… link)"
+    "presentationDeck": "Presentation (PPT/PPTX/PDF file, or a Google Slides, Canva… link)",
+    "appReportWord": "Product report — Word file (15–20 pages)",
+    "appReportPdf": "Product report — PDF",
+    "appDeckPptx": "Product slides — PowerPoint file (12–15 slides)",
+    "appDeckPdf": "Product slides — PDF",
+    "appVideo": "Team video — 3 minutes per member (link)",
+    "appVideoTiming": "Video timing sheet (who speaks when)",
+    "appUrl": "App URL on Google Cloud (Cloud Run)",
+    "appSourceCode": "Source code (repository or Drive link)",
+    "appHandover": "Handover pack — README + screenshots (PDF)",
+    "appAiLog": "AI usage log and disclosure"
   },
   "slides": {
     "cover": "Cover: case, team, members and roles",
@@ -373,7 +383,8 @@
     "redrawReasonRequired": "Give a reason for the redraw (for example: the group is absent).",
     "redrawReasonTooLong": "The reason can be at most 300 characters.",
     "quickScoreOutOfRange": "A score must be a whole number from 1 to 10.",
-    "notAPresenter": "Only members of the presenting group can be scored."
+    "notAPresenter": "Only members of the presenting group can be scored.",
+    "projectTemplateLocked": "A group has already handed in project work, so the project brief can no longer be changed."
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -792,7 +803,17 @@
       "YOUTUBE": "YouTube link"
     },
     "linkPlaceholder": "https://docs.google.com/presentation/… or a Canva, OneDrive link",
-    "orUploadFile": "Or upload a file:"
+    "orUploadFile": "Or upload a file:",
+    "requiredProgress": "{done} of {total} required items handed in",
+    "chooseFile": "Choose file",
+    "chooseNewFile": "Choose a new version",
+    "uploading": "Uploading…",
+    "fileHint": "The file is uploaded as soon as you choose it.",
+    "placeholders": {
+      "video": "https://www.youtube.com/watch?v=… or a Google Drive / OneDrive video link",
+      "appUrl": "https://your-app-….run.app",
+      "sourceCode": "https://github.com/… or a Google Drive link to the ZIP"
+    }
   },
   "session": {
     "boardTitle": "Presentations",
@@ -1371,7 +1392,14 @@
     "slotNumber": "Number {slot}",
     "startSession": "Open the room",
     "withdraw": "Withdraw",
-    "openQuestions": "Questions"
+    "openQuestions": "Questions",
+    "templateLabel": "Project brief",
+    "templateHint": "Decides what each group must hand in. It can be changed until the first group hands something in.",
+    "templateLocked": "Fixed: a group has already handed in work against this brief.",
+    "template": {
+      "standard": "Group Project A — business plan (deck, report, video)",
+      "ecom-app": "ECOM OCT 2026 — build an app (report, slides, video, app, code)"
+    }
   },
   "overview": {
     "title": "Class overview",
@@ -1712,5 +1740,60 @@
     "incomplete": "{count} missing",
     "nextUp": "Next in this draw: {name}.",
     "startNext": "Start the next group"
+  },
+  "classPage": {
+    "summaryLabel": "Your two assignments",
+    "caseTitle": "Case study presentation",
+    "caseHint": "Hand in your group's case study presentation here: the slides (file or link) and the video. This is not the group project.",
+    "projectTitle": "Group project",
+    "projectHint": "Hand in the class group project here, before the project deadline. This is separate from your case study presentation.",
+    "noPasswords": "Do not hand in demo-account passwords here. Send the demo accounts to your lecturer privately, as the project brief says.",
+    "joinGroupFirst": "Join a group first (see Groups below). Your group's work appears here once you are in one.",
+    "chooseCaseAbove": "Your group has no case yet. Choose one from the list above.",
+    "noCaseYet": "Your group has not been given a case yet. The hand-in form appears here as soon as it has one.",
+    "projectNotOpen": "The lecturer has not opened the group project yet. The hand-in form appears here when it is opened.",
+    "yourGroup": "Your group: {group}",
+    "allHandedIn": "All handed in",
+    "handedInCount": "{done} of {total} required items handed in",
+    "dueOn": "Due {when}"
+  },
+  "studentBoard": {
+    "yourGroup": "Your group: {group}",
+    "todoTitle": "Still to do",
+    "todoNone": "Nothing left to do for now.",
+    "doneTitle": "Done",
+    "doneNone": "Nothing handed in yet.",
+    "statsTitle": "Class statistics",
+    "tagCase": "Case study",
+    "tagProject": "Project",
+    "by": "by {when}",
+    "overdue": "overdue",
+    "late": "late",
+    "todo": {
+      "joinGroup": "Join a group",
+      "chooseCase": "Choose a case for your group",
+      "waitCase": "Wait for the lecturer to give your group a case",
+      "handIn": "Hand in: {item}",
+      "ask": "Ask {group} a question",
+      "score": "Score {group}'s presentation",
+      "volunteer": "Volunteer your group to present the project"
+    },
+    "done": {
+      "asked": "Asked questions in {count} of {sessions} presentations",
+      "scored": "Scored {count} of {sessions} presentations",
+      "presented": "Your group presented"
+    },
+    "stats": {
+      "students": "Students",
+      "groups": "Groups",
+      "presentations": "Presentations held",
+      "caseComplete": "Groups with the case study fully handed in",
+      "projectComplete": "Groups with the project fully handed in",
+      "measure": "Measure",
+      "you": "You",
+      "classAverage": "Class average",
+      "questions": "Questions asked",
+      "attendance": "Attendance (out of 10)"
+    }
   }
 }

@@ -411,3 +411,52 @@ describe('the project deadline, and nothing else, decides late', () => {
     expect(await listSubmissions(projectTargetId(CLASS_ID, GROUP_A))).toHaveLength(1);
   });
 });
+
+describe('which brief the project follows', () => {
+  it('stays on the old brief when none is chosen', async () => {
+    const project = await setProjectDeadline(lecturer, CLASS_ID, inDays(30), REASON);
+    expect(project.template).toBe('standard');
+    expect((await projectTarget(CLASS_ID, GROUP_A))?.deliverables).toHaveLength(3);
+  });
+
+  it('asks for the ECOM OCT 2026 list once that brief is chosen', async () => {
+    await setProjectDeadline(lecturer, CLASS_ID, inDays(30), REASON, 'ecom-app');
+    const target = await projectTarget(CLASS_ID, GROUP_A);
+    const ids = target?.deliverables.map((item) => item.id) ?? [];
+    expect(ids).toContain('project-app-url');
+    expect(ids).toContain('project-video-timing');
+    expect(ids).toHaveLength(10);
+
+    // The app's address is a link, handed in like the video.
+    const submission = await submitLink(inA, GROUP_A, {
+      assignmentId: projectTargetId(CLASS_ID, GROUP_A),
+      deliverableId: 'project-app-url',
+      url: 'https://shop-demo-123.a.run.app',
+    });
+    expect(submission.versionNumber).toBe(1);
+  });
+
+  it('changes the brief alone, recorded as such, before anything is handed in', async () => {
+    const deadline = inDays(30);
+    await setProjectDeadline(lecturer, CLASS_ID, deadline, REASON);
+    const changed = await setProjectDeadline(lecturer, CLASS_ID, deadline, REASON, 'ecom-app');
+    expect(changed.template).toBe('ecom-app');
+    expect(changed.deadline).toBe(new Date(deadline).toISOString());
+    expect(await auditEntries('project.template_changed')).toHaveLength(1);
+  });
+
+  it('refuses to change the brief once a group has handed something in', async () => {
+    await setProjectDeadline(lecturer, CLASS_ID, inDays(30), REASON);
+    await submitLink(inA, GROUP_A, {
+      assignmentId: projectTargetId(CLASS_ID, GROUP_A),
+      deliverableId: 'project-video',
+      url: 'https://youtu.be/abc123',
+    });
+    await expect(
+      setProjectDeadline(lecturer, CLASS_ID, inDays(31), REASON, 'ecom-app'),
+    ).rejects.toThrow(/projectTemplateLocked/);
+    // Moving the deadline is still allowed, and leaves the brief as it was.
+    const moved = await setProjectDeadline(lecturer, CLASS_ID, inDays(32), REASON, 'standard');
+    expect(moved.template).toBe('standard');
+  });
+});

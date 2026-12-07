@@ -7,8 +7,11 @@ import {
   projectVolunteerId,
   projectVolunteerSchema,
   volunteeringWindow,
+  deliverablesOfProjectTemplate,
+  projectTemplateSchema,
   type ClassProject,
   type Deliverable,
+  type ProjectTemplate,
   type ProjectVolunteer,
 } from '@casestudyhub/shared';
 import { getDb } from '../firebase/admin';
@@ -57,6 +60,7 @@ export async function setProjectDeadline(
   classId: string,
   deadlineIso: string,
   reason: string,
+  template?: ProjectTemplate,
 ): Promise<ClassProject> {
   const deadlineMs = Date.parse(deadlineIso);
   if (Number.isNaN(deadlineMs)) throw new AppError('VALIDATION_FAILED', 'errors.dateInvalid');
@@ -65,8 +69,14 @@ export async function setProjectDeadline(
   const deadline = new Date(deadlineMs).toISOString();
   const existing = await getClassProject(classId);
 
-  if (existing && existing.deadline === deadline) {
+  const templateChanges = Boolean(existing && template && template !== existing.template);
+  if (existing && existing.deadline === deadline && !templateChanges) {
     throw new AppError('VALIDATION_FAILED', 'errors.nothingToUpdate');
+  }
+  // What a group owes cannot change under a group that has already handed
+  // something in against the old list.
+  if (templateChanges && (await projectHasSubmissions(classId))) {
+    throw new AppError('CONFLICT', 'errors.projectTemplateLocked');
   }
 
   const policy = existing
@@ -82,6 +92,7 @@ export async function setProjectDeadline(
     // decision from when the work is due.
     presentationSlots: existing?.presentationSlots ?? 0,
     ...(existing?.volunteerDeadline ? { volunteerDeadline: existing.volunteerDeadline } : {}),
+    template: template ?? existing?.template ?? 'standard',
   };
 
   await getDb()
@@ -97,13 +108,17 @@ export async function setProjectDeadline(
     );
 
   await writeAuditLog({
-    action: existing ? 'project.deadline_changed' : 'project.scheduled',
+    action: !existing
+      ? 'project.scheduled'
+      : existing.deadline === deadline
+        ? 'project.template_changed'
+        : 'project.deadline_changed',
     actorUid: actor.uid,
     actorRole: actor.role,
     target: `${COLLECTIONS.classProjects}/${classId}`,
     classId,
-    ...(existing ? { before: { deadline: existing.deadline } } : {}),
-    after: { deadline },
+    ...(existing ? { before: { deadline: existing.deadline, template: existing.template } } : {}),
+    after: { deadline, template: project.template },
     reason,
   });
 
@@ -311,10 +326,41 @@ export async function withdrawVolunteer(
   });
 }
 
-/** What the project asks for, from the framework version it froze. */
+/**
+ * Whether any group has handed anything in against the class project yet.
+ *
+ * Submissions are recorded against one target id per group, so this asks per
+ * group, stopping at the first one that has something.
+ */
+export async function projectHasSubmissions(classId: string): Promise<boolean> {
+  const db = getDb();
+  const groups = await db.collection(COLLECTIONS.groups).where('classId', '==', classId).get();
+  for (const group of groups.docs) {
+    const held = await db
+      .collection(COLLECTIONS.submissions)
+      .where('assignmentId', '==', projectTargetId(classId, group.id))
+      .limit(1)
+      .get();
+    if (!held.empty) return true;
+  }
+  return false;
+}
+
+/** Reads a template from a request body, refusing anything not on the list. */
+export function parseProjectTemplate(value: unknown): ProjectTemplate | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  const parsed = projectTemplateSchema.safeParse(value);
+  if (!parsed.success) throw new AppError('VALIDATION_FAILED', 'errors.validationFailed');
+  return parsed.data;
+}
+
+/**
+ * What the project asks for: the brief the lecturer chose, read against the
+ * framework version the project froze.
+ */
 export async function projectDeliverables(project: ClassProject): Promise<Deliverable[]> {
   const policy = await getPolicy(project.policyId, project.policyVersion);
-  return [...policy.projectDeliverables];
+  return deliverablesOfProjectTemplate(project.template, policy);
 }
 
 /**

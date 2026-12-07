@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PRESENTATION_POLICY,
   DEFAULT_PROJECT_DELIVERABLES,
+  ECOM_APP_PROJECT_DELIVERABLES,
+  classProjectSchema,
+  deliverablesOfProjectTemplate,
+  projectTemplateSchema,
   parseProjectTargetId,
   parsePresentationPolicy,
   projectTargetId,
@@ -95,5 +99,60 @@ describe('a framework version stored before the project existed', () => {
       ],
     };
     expect(parsePresentationPolicy(custom).projectDeliverables).toHaveLength(1);
+  });
+});
+
+describe('which brief a class project follows', () => {
+  it('keeps the old list for a project stored before there was a choice', () => {
+    const stored = classProjectSchema.parse({
+      classId: 'CLASS1',
+      deadline: '2026-12-31T08:00:00.000Z',
+      policyId: DEFAULT_PRESENTATION_POLICY.id,
+      policyVersion: DEFAULT_PRESENTATION_POLICY.version,
+    });
+    expect(stored.template).toBe('standard');
+    expect(
+      deliverablesOfProjectTemplate(stored.template, DEFAULT_PRESENTATION_POLICY).map(
+        (item) => item.id,
+      ),
+    ).toEqual(['project-pitch-deck', 'project-report', 'project-video']);
+  });
+
+  it('asks for what the ECOM OCT 2026 brief asks for', () => {
+    const items = deliverablesOfProjectTemplate('ecom-app', DEFAULT_PRESENTATION_POLICY);
+    const required = items.filter((item) => item.required).map((item) => item.id);
+    expect(required).toEqual([
+      'project-report-source',
+      'project-report',
+      'project-pitch-deck-source',
+      'project-pitch-deck',
+      'project-video',
+      'project-video-timing',
+      'project-app-url',
+      'project-source-code',
+      'project-handover',
+    ]);
+    // The AI log is welcome but not owed.
+    expect(items.find((item) => item.id === 'project-ai-log')?.required).toBe(false);
+  });
+
+  it('keeps the ids the room and the model read as the deck and the report', () => {
+    const ids = ECOM_APP_PROJECT_DELIVERABLES.map((item) => item.id);
+    expect(ids).toContain('project-pitch-deck');
+    expect(ids).toContain('project-report');
+    const deck = ECOM_APP_PROJECT_DELIVERABLES.find((item) => item.id === 'project-pitch-deck');
+    expect(deck?.formats).toEqual(['PDF']);
+  });
+
+  it('takes the video and the code as links, never as uploads', () => {
+    for (const id of ['project-video', 'project-app-url', 'project-source-code']) {
+      const item = ECOM_APP_PROJECT_DELIVERABLES.find((candidate) => candidate.id === id);
+      expect(item?.formats).toEqual(['LINK']);
+      expect(item?.maxFileSizeMb).toBe(0);
+    }
+  });
+
+  it('refuses a brief that is not on the list', () => {
+    expect(projectTemplateSchema.safeParse('thesis').success).toBe(false);
   });
 });

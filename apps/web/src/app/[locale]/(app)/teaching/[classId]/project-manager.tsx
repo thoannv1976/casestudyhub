@@ -2,9 +2,15 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { fromZonedInput, toZonedInput, type Deliverable } from '@casestudyhub/shared';
+import {
+  PROJECT_TEMPLATES,
+  fromZonedInput,
+  toZonedInput,
+  type Deliverable,
+  type ProjectTemplate,
+} from '@casestudyhub/shared';
 import { Link, useRouter } from '@/i18n/navigation';
-import { Alert, Button, Field, Input } from '@/components/ui/form';
+import { Alert, Button, Field, Input, Select } from '@/components/ui/form';
 
 /**
  * The class group project, from the lecturer's side: one deadline for the
@@ -33,6 +39,8 @@ export interface ProjectRow {
 export function ProjectManager({
   classId,
   deadline,
+  template,
+  templateLocked,
   deliverables,
   rows,
   slots,
@@ -41,6 +49,10 @@ export function ProjectManager({
   classId: string;
   /** Null until the lecturer has set one; the project does not exist before. */
   deadline: string | null;
+  /** Which brief the project follows; the suggested one before it is set. */
+  template: ProjectTemplate;
+  /** True once any group has handed something in: the brief is then fixed. */
+  templateLocked: boolean;
   deliverables: Deliverable[];
   rows: ProjectRow[];
   /** How many groups may present. Zero means the floor is not open yet. */
@@ -145,6 +157,7 @@ export function ProjectManager({
         body: JSON.stringify({
           deadline: fromZonedInput(String(form.get('projectDeadline') ?? '')),
           reason: String(form.get('reason') ?? ''),
+          ...(templateLocked ? {} : { template: String(form.get('template') ?? '') }),
         }),
       });
       if (!response.ok) {
@@ -170,6 +183,24 @@ export function ProjectManager({
       {notice ? <Alert tone="success">{notice}</Alert> : null}
 
       <form onSubmit={save} className="space-y-4">
+        <Field
+          label={t('templateLabel')}
+          htmlFor="projectTemplate"
+          hint={templateLocked ? t('templateLocked') : t('templateHint')}
+        >
+          <Select
+            id="projectTemplate"
+            name="template"
+            defaultValue={template}
+            disabled={templateLocked}
+          >
+            {PROJECT_TEMPLATES.map((option) => (
+              <option key={option} value={option}>
+                {t(`template.${option}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('deadlineLabel')} htmlFor="projectDeadline" hint={t('deadlineHint')}>
             <Input

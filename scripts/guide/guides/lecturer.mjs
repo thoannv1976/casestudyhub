@@ -165,6 +165,27 @@ export const LECTURER = {
       'p',
       'The filters above the table (Not handed in, Overdue, Ready to mark…) narrow it down. The class **Overview** page shows the missing items for the whole class, with a button to remind a group.',
     ],
+    ['h2', '4.9 Open the group project'],
+    [
+      'p',
+      'The class group project is a separate piece of work from the case studies, with **one deadline for every group**. Students see it as block 2 (orange) on their class page, apart from the case study block.',
+    ],
+    ['shot', 'l15-project'],
+    [
+      'table',
+      [
+        ['Project brief', 'What each group hands in'],
+        ['Group Project A — business plan', 'Pitch deck, project report, team video link'],
+        [
+          'ECOM OCT 2026 — build an app',
+          'Report (Word + PDF), slides (PPTX + PDF), team video link, video timing sheet, app URL, source code link, handover pack (README + screenshots); AI log optional',
+        ],
+      ],
+    ],
+    [
+      'note',
+      'The brief can be changed until the first group hands something in; after that it is fixed. Moving the deadline is always possible, with a reason. Groups that volunteer to present the project, the presentation room and marking work as before, from the same card.',
+    ],
 
     ['h1', '5. Presentation day'],
     ['h2', '5.1 Draw the presenting groups'],
@@ -285,6 +306,7 @@ export const LECTURER = {
         ['Class list imported (university e-mails); temporary passwords downloaded', '☐'],
         ['Groups ready (imported, or self-join groups created); case choice mode set', '☐'],
         ['Moodle course linked to the class (open the activity once from Moodle)', '☐'],
+        ['Group project opened: brief chosen (ECOM OCT 2026 — build an app) and deadline set', '☐'],
       ],
     ],
     ['h2', 'Each presentation session'],
