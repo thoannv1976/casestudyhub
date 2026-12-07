@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
+import { useHydrated } from '@/lib/use-hydrated';
 import { Link, useRouter } from '@/i18n/navigation';
 import { Alert, Button, Field, Input } from '@/components/ui/form';
 import {
@@ -24,6 +25,7 @@ interface SignInValues {
  */
 export function LoginForm() {
   const t = useTranslations('auth');
+  const hydrated = useHydrated();
   const tError = useTranslations();
   const router = useRouter();
   const [errorKey, setErrorKey] = useState<string | null>(null);
@@ -55,7 +57,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+    <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
       {errorKey ? <Alert tone="error">{tError(errorKey)}</Alert> : null}
 
       <Field
@@ -90,7 +92,7 @@ export function LoginForm() {
         />
       </Field>
 
-      <Button type="submit" disabled={isSubmitting} className="w-full">
+      <Button type="submit" disabled={isSubmitting || !hydrated} className="w-full">
         {isSubmitting ? t('working') : t('submitSignIn')}
       </Button>
 

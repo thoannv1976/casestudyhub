@@ -3072,6 +3072,22 @@ test('a lecturer imports the class list, and the student signs in with their stu
   await expect(page).toHaveURL(/\/change-password/);
 });
 
+test('a password never reaches the address bar, even before the page has loaded', async ({
+  browser,
+  baseURL,
+}) => {
+  // With the page's JavaScript not running yet - a phone on slow Wi-Fi - the
+  // browser would submit the form on its own, as a GET, password and all.
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  const page = await context.newPage();
+  for (const path of ['/en/login', '/en/register', '/en/forgot-password']) {
+    await page.goto(path);
+    await expect(page.locator('form')).toHaveAttribute('method', 'post');
+    await expect(page.locator('button[type="submit"]')).toBeDisabled();
+  }
+  await context.close();
+});
+
 test('a wrong password with a student ID gets the same answer as with an e-mail', async ({
   page,
 }) => {

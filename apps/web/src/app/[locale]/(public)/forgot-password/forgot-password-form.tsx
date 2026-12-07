@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useHydrated } from '@/lib/use-hydrated';
 import { Alert, Button, Field, Input } from '@/components/ui/form';
 
 /**
@@ -10,6 +11,7 @@ import { Alert, Button, Field, Input } from '@/components/ui/form';
  */
 export function ForgotPasswordForm() {
   const t = useTranslations('auth');
+  const hydrated = useHydrated();
   const tError = useTranslations();
   const [identifier, setIdentifier] = useState('');
   const [sent, setSent] = useState(false);
@@ -41,7 +43,7 @@ export function ForgotPasswordForm() {
   if (sent) return <Alert tone="success">{t('forgotSent')}</Alert>;
 
   return (
-    <form onSubmit={submit} className="space-y-5" noValidate>
+    <form method="post" onSubmit={submit} className="space-y-5" noValidate>
       {errorKey ? <Alert tone="error">{tError(errorKey)}</Alert> : null}
       <Field label={t('identifier')} htmlFor="identifier">
         <Input
@@ -56,7 +58,7 @@ export function ForgotPasswordForm() {
           onChange={(event) => setIdentifier(event.target.value)}
         />
       </Field>
-      <Button type="submit" disabled={busy || !identifier.trim()} className="w-full">
+      <Button type="submit" disabled={busy || !hydrated || !identifier.trim()} className="w-full">
         {busy ? t('working') : t('forgotSubmit')}
       </Button>
     </form>

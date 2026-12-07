@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocale, useTranslations } from 'next-intl';
+import { useHydrated } from '@/lib/use-hydrated';
 import { LOCALES, registerRequestSchema, type RegisterRequest } from '@casestudyhub/shared';
 import { useRouter } from '@/i18n/navigation';
 import { Alert, Button, Field, Input, Select } from '@/components/ui/form';
@@ -13,6 +14,7 @@ const LOCALE_LABELS: Record<string, string> = { vi: 'Tiếng Việt', en: 'Engli
 
 export function RegisterForm() {
   const t = useTranslations('auth');
+  const hydrated = useHydrated();
   const tError = useTranslations();
   const locale = useLocale();
   const router = useRouter();
@@ -70,7 +72,7 @@ export function RegisterForm() {
     key ? tError(key.startsWith('errors.') ? key : 'errors.validationFailed') : undefined;
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+    <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
       {errorKey ? <Alert tone="error">{tError(errorKey)}</Alert> : null}
 
       <Field
@@ -145,7 +147,7 @@ export function RegisterForm() {
         </Select>
       </Field>
 
-      <Button type="submit" disabled={isSubmitting} className="w-full">
+      <Button type="submit" disabled={isSubmitting || !hydrated} className="w-full">
         {isSubmitting ? t('working') : t('submitRegister')}
       </Button>
     </form>
