@@ -1755,7 +1755,8 @@
     "yourGroup": "Your group: {group}",
     "allHandedIn": "All handed in",
     "handedInCount": "{done} of {total} required items handed in",
-    "dueOn": "Due {when}"
+    "dueOn": "Due {when}",
+    "caseChosenWaiting": "Your group has chosen its case. The hand-in form appears here once the lecturer confirms it and sets the deadline."
   },
   "studentBoard": {
     "yourGroup": "Your group: {group}",
@@ -1772,7 +1773,7 @@
     "todo": {
       "joinGroup": "Join a group",
       "chooseCase": "Choose a case for your group",
-      "waitCase": "Wait for the lecturer to give your group a case",
+      "waitCase": "Wait for the lecturer to set your group's case and deadline",
       "handIn": "Hand in: {item}",
       "ask": "Ask {group} a question",
       "score": "Score {group}'s presentation",

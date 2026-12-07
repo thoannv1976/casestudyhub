@@ -201,11 +201,15 @@ export default async function StudentClassPage({
 
   // What each block says when there is nothing to hand in yet, and why: a
   // block that simply vanished is what made two pieces of work look like one.
+  // A group that has chosen is waiting on the lecturer, not on itself: telling
+  // it "no case yet" under its own "Your group's" badge read as a fault.
   const caseEmpty = !membership
     ? tPage('joinGroupFirst')
     : picker && !ownGroupHasCase
       ? tPage('chooseCaseAbove')
-      : tPage('noCaseYet');
+      : picker
+        ? tPage('caseChosenWaiting')
+        : tPage('noCaseYet');
   const projectEmpty = !membership ? tPage('joinGroupFirst') : tPage('projectNotOpen');
 
   const caseSummary = cards.reduce(

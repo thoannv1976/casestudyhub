@@ -2,6 +2,7 @@ import type { GradedWorkKind } from '@casestudyhub/shared';
 import { listClassesOfStudent } from '../academic/enrollment';
 import { getClassById } from '../academic/structure';
 import { listAssignmentsOfGroup } from '../assignments/assignments';
+import { choosableCases } from '../case-selection/case-selection';
 import { findMembership, listGroups } from '../groups/groups';
 import { listSubmissions, currentVersions } from '../submissions/submissions';
 import { policyOfAssignment } from '../policy/policy-store';
@@ -111,8 +112,15 @@ async function panelFor(
     const assignments = await listAssignmentsOfGroup(membership.groupId);
     const own = assignments.filter((assignment) => assignment.classId === classId);
     if (own.length === 0) {
+      // A group that has already chosen waits on the lecturer; only a group
+      // with no choice yet still owes one.
+      const chosen =
+        details.caseSelection === 'groups_choose' &&
+        (await choosableCases(classId)).cases.some((row) =>
+          row.claims.some((claim) => claim.groupId === membership.groupId),
+        );
       todo.push(
-        details.caseSelection === 'groups_choose'
+        details.caseSelection === 'groups_choose' && !chosen
           ? { kind: 'chooseCase', deadline: details.caseSelectionDeadline ?? null }
           : { kind: 'waitCase' },
       );

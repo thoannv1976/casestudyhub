@@ -30,6 +30,7 @@ const {
   filterCasesForStudent,
   getCase,
   caseUsage,
+  studentOverview,
 } = await import('@casestudyhub/core');
 const { COLLECTIONS, DEFAULT_PRESENTATION_POLICY, caseClaimId } =
   await import('@casestudyhub/shared');
@@ -755,5 +756,18 @@ describe('a deliverable handed in as a link', () => {
         url: VIDEO,
       }),
     ).rejects.toThrow(/notYourAssignment/);
+  });
+});
+
+describe('what a student is told to do while choosing', () => {
+  it('asks a group that has not chosen to choose', async () => {
+    const [panel] = await studentOverview(inA);
+    expect(panel?.todo).toEqual([expect.objectContaining({ kind: 'chooseCase' })]);
+  });
+
+  it('tells a group that has chosen to wait for the lecturer, not to choose again', async () => {
+    await claimCase(inA, CLASS_ID, CASE_ONE);
+    const [panel] = await studentOverview(inA);
+    expect(panel?.todo).toEqual([{ kind: 'waitCase' }]);
   });
 });

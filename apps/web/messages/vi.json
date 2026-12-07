@@ -1755,7 +1755,8 @@
     "yourGroup": "Nhóm của bạn: {group}",
     "allHandedIn": "Đã nộp đủ",
     "handedInCount": "Đã nộp {done}/{total} mục bắt buộc",
-    "dueOn": "Hạn {when}"
+    "dueOn": "Hạn {when}",
+    "caseChosenWaiting": "Nhóm bạn đã chọn case. Ô nộp bài sẽ hiện ở đây khi giảng viên xác nhận và đặt hạn nộp."
   },
   "studentBoard": {
     "yourGroup": "Nhóm của bạn: {group}",
@@ -1772,7 +1773,7 @@
     "todo": {
       "joinGroup": "Vào một nhóm",
       "chooseCase": "Chọn case cho nhóm",
-      "waitCase": "Chờ giảng viên giao case cho nhóm",
+      "waitCase": "Chờ giảng viên xác nhận case và hạn nộp của nhóm",
       "handIn": "Nộp: {item}",
       "ask": "Đặt câu hỏi cho {group}",
       "score": "Chấm điểm bài thuyết trình của {group}",
