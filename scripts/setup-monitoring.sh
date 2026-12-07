@@ -43,7 +43,9 @@ find_named() { # path displayName
   call GET "$1" | python3 -c '
 import json, sys
 name = sys.argv[1]
-items = next((v for v in json.load(sys.stdin).values() if isinstance(v, list)), [])
+# Read as bytes: the names are Vietnamese, and a console code page other than
+# UTF-8 (Windows) would garble them so that nothing ever matched.
+items = next((v for v in json.loads(sys.stdin.buffer.read()).values() if isinstance(v, list)), [])
 print(next((i["name"] for i in items if i.get("displayName") == name), ""))
 ' "$2"
 }
