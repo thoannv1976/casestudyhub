@@ -110,3 +110,33 @@ describe('the colours a state is read by', () => {
     ).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe('the LMS look: orange accent, green bar, orange banners', () => {
+  const WHITE = '#ffffff';
+
+  it('keeps white text readable on the accent fills a badge or button uses', () => {
+    for (const shade of ['accent-500', 'accent-600']) {
+      const ratio = contrast(token('@theme {', `color-${shade}`), WHITE);
+      expect(ratio, `white on ${shade} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('keeps white text readable at both ends of a banner and of the header', () => {
+    for (const name of ['banner-from', 'banner-to', 'header-from', 'header-to']) {
+      const ratio = contrast(token(':root {', name), WHITE);
+      expect(ratio, `white on ${name} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('keeps the small orange capitals readable on the page, in both themes', () => {
+    const light = contrast(token(':root {', 'surface'), token(':root {', 'eyebrow'));
+    expect(light, `eyebrow is ${light.toFixed(2)}:1 in the light theme`).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    const dark = contrast(
+      token(":root[data-theme='dark']", 'surface'),
+      token(":root[data-theme='dark']", 'eyebrow'),
+    );
+    expect(dark, `eyebrow is ${dark.toFixed(2)}:1 in the dark theme`).toBeGreaterThanOrEqual(4.5);
+  });
+});

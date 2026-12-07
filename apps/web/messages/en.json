@@ -432,7 +432,9 @@
     "noClassesStaff": "You are not teaching a class yet. Create one from the teaching page.",
     "noClassesStudent": "You have not joined a class yet. Ask your lecturer for the class code.",
     "noGroupYet": "You are not in a group yet in {className}.",
-    "chooseGroup": "Open the class to join a group"
+    "chooseGroup": "Open the class to join a group",
+    "bannerStudent": "Here is what is left to do in each of your classes, and what you have already handed in.",
+    "bannerStaff": "Your classes, and what is waiting on you in them."
   },
   "profile": {
     "title": "My profile",
@@ -1772,7 +1774,8 @@
     "allHandedIn": "All handed in",
     "handedInCount": "{done} of {total} required items handed in",
     "dueOn": "Due {when}",
-    "caseChosenWaiting": "Your group has chosen its case. The hand-in form appears here once the lecturer confirms it and sets the deadline."
+    "caseChosenWaiting": "Your group has chosen its case. The hand-in form appears here once the lecturer confirms it and sets the deadline.",
+    "eyebrow": "My class"
   },
   "studentBoard": {
     "yourGroup": "Your group: {group}",

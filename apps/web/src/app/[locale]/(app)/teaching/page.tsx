@@ -7,7 +7,8 @@ import {
   listSemesters,
 } from '@casestudyhub/core';
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
-import { Badge, Card, CardBody, CardTitle } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/banner';
+import { Badge, Card, CardTitle } from '@/components/ui/card';
 import { Alert } from '@/components/ui/form';
 import { Link } from '@/i18n/navigation';
 import { CreateClassForm } from './create-class-form';
@@ -45,7 +46,7 @@ export default async function TeachingPage({ params }: { params: Promise<{ local
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         <p className="text-muted mt-2 text-sm">{t('subtitle')}</p>
       </div>
 
@@ -58,7 +59,7 @@ export default async function TeachingPage({ params }: { params: Promise<{ local
 
       {classes.length === 0 ? (
         <Card>
-          <CardBody>{t('empty')}</CardBody>
+          <EmptyState>{t('empty')}</EmptyState>
         </Card>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
@@ -67,7 +68,9 @@ export default async function TeachingPage({ params }: { params: Promise<{ local
               <Link href={`/teaching/${item.id}`} className="block h-full">
                 <Card className="hover:border-brand-400 h-full transition-colors">
                   <div className="flex items-start justify-between gap-3">
-                    <CardTitle>{item.className}</CardTitle>
+                    <CardTitle icon="school" tone="class">
+                      {item.className}
+                    </CardTitle>
                     <Badge tone={item.status === 'active' ? 'brand' : 'neutral'}>
                       {item.studentCount} {t('studentsShort')}
                     </Badge>

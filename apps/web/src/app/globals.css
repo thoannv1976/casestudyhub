@@ -4,7 +4,8 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme {
-  /* Deep green primary, blue as the supporting accent (SRS 16). */
+  /* Deep green primary, as the LMS the students arrive from. The supporting
+     accent is a warm orange (it was blue): numbers, "new", the chosen tab. */
   --color-brand-50: #eef7f1;
   --color-brand-100: #d4ecdd;
   --color-brand-200: #a9d8bb;
@@ -15,13 +16,25 @@
   --color-brand-700: #1a5638;
   --color-brand-800: #16452e;
   --color-brand-900: #0f2f20;
-  --color-accent-400: #4b8fe0;
-  --color-accent-500: #2f6fc4;
-  --color-accent-600: #23579c;
+  /* 400 is decoration only. 500 and 600 carry white text, so both clear
+     4.5:1 against it (checked in tones.test.ts). */
+  --color-accent-400: #f08a24;
+  --color-accent-500: #c04a12;
+  --color-accent-600: #9a3412;
 
+  /* One step up from Tailwind's 14px and 12px: dense screens stay dense, but
+     a Vietnamese line with its stacked marks is no longer squinted at. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(1.15 / 0.8125);
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: calc(1.4 / 0.9375);
+
+  /* Be Vietnam Pro is drawn for Vietnamese: its marks sit evenly over and
+     under the letters, where Inter stacks them tight. Bundled with the app,
+     never fetched from Google at run time. */
   --font-sans:
-    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    'Noto Sans', sans-serif;
+    'Be Vietnam Pro', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
 }
 
 :root {
@@ -61,6 +74,15 @@
   --tint-me-edge: #7454c0;
   --tint-todo-bg: #fdf0ef;
   --tint-todo-edge: #c2413a;
+
+  /* The small capitals over a page title. */
+  --eyebrow: #b4500a;
+  /* The bar across the top, as in the LMS. */
+  --header-from: #0f3d2a;
+  --header-to: #1f6b46;
+  /* The two ends of a banner's ramp; both carry white text. */
+  --banner-from: #c04a12;
+  --banner-to: #c2341b;
 }
 
 :root[data-theme='dark'] {
@@ -98,6 +120,10 @@
   --tint-me-edge: #a48be6;
   --tint-todo-bg: #2a1413;
   --tint-todo-edge: #ef7d75;
+
+  --eyebrow: #f5a54a;
+  --header-from: #0a2419;
+  --header-to: #14482f;
 }
 
 @layer base {
@@ -212,9 +238,101 @@
     left: 0;
     bottom: 0;
     width: 2.5rem;
-    height: 3px;
+    height: 4px;
     border-radius: 999px;
-    background-color: var(--color-brand-500);
+    background-color: var(--color-accent-400);
+  }
+
+  /* A page title, read first: 26px on a phone, 32px from a laptop up. */
+  .page-title {
+    font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2rem);
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  /* The line of small orange capitals over a title, as the LMS does. */
+  .eyebrow {
+    color: var(--eyebrow);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /*
+   * A banner, orange running into red like the course banner in Moodle. Both
+   * ends of the ramp keep white text at 4.5:1 or better; the bright orange is
+   * only in the shapes behind, never under a word.
+   */
+  .hero-banner {
+    position: relative;
+    overflow: hidden;
+    color: #ffffff;
+    background-image: linear-gradient(120deg, var(--banner-from) 0%, var(--banner-to) 100%);
+  }
+  .hero-banner::before,
+  .hero-banner::after {
+    content: '';
+    position: absolute;
+    border-radius: 999px;
+    pointer-events: none;
+  }
+  .hero-banner::before {
+    width: 22rem;
+    height: 22rem;
+    right: -6rem;
+    top: -10rem;
+    background-color: rgb(240 138 36 / 0.35);
+  }
+  .hero-banner::after {
+    width: 12rem;
+    height: 12rem;
+    left: 40%;
+    bottom: -8rem;
+    background-color: rgb(255 255 255 / 0.08);
+  }
+  .hero-banner > * {
+    position: relative;
+    z-index: 1;
+  }
+  .hero-banner :is(h1, h2, h3) {
+    color: #ffffff;
+  }
+  .hero-banner h1::after {
+    background-color: #ffd29a;
+  }
+  .hero-banner .eyebrow {
+    color: #ffe2bd;
+  }
+  .hero-banner .text-muted {
+    color: rgb(255 255 255 / 0.92);
+  }
+
+  /* A square of colour holding a drawn symbol, at the head of a block. */
+  .icon-tile {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.75rem;
+    color: #ffffff;
+    background-color: var(--color-brand-600);
+  }
+  .icon-tile[data-tone='case'] {
+    background-color: #2f6fc4;
+  }
+  .icon-tile[data-tone='project'] {
+    background-color: #c04a12;
+  }
+  .icon-tile[data-tone='class'] {
+    background-color: var(--color-brand-600);
+  }
+  .icon-tile[data-tone='me'] {
+    background-color: #7454c0;
+  }
+  .icon-tile[data-tone='todo'] {
+    background-color: #c2413a;
   }
 
   /*
@@ -243,6 +361,47 @@
   .surface-card table tbody tr:hover {
     background-color: var(--surface-muted);
   }
+}
+
+/*
+ * Outside any layer on purpose: the header's controls carry their own hover
+ * utilities for a white page, and only unlayered rules outrank a utility.
+ */
+/* The bar across the top. */
+.app-header {
+  background-image: linear-gradient(90deg, var(--header-from), var(--header-to));
+  color: #ffffff;
+}
+/* The controls drawn for a white page, redrawn for the green bar: an outline
+   and white words, so nothing on the bar reads darker than the bar. */
+.app-header .surface-card {
+  background-color: rgb(255 255 255 / 0.08);
+  border-color: rgb(255 255 255 / 0.45);
+  color: #ffffff;
+  box-shadow: none;
+}
+.app-header button.surface-card:hover,
+.app-header a.surface-card:hover {
+  background-color: rgb(255 255 255 / 0.18);
+  border-color: #ffffff;
+}
+.app-header .text-muted {
+  color: rgb(255 255 255 / 0.85);
+}
+
+.app-header :is(button, a):not(.surface-card):hover {
+  background-color: rgb(255 255 255 / 0.18);
+}
+.app-header [aria-current='true'] {
+  background-color: #ffffff;
+  color: var(--color-brand-800);
+}
+
+/* The line under a page title is read as part of the title, so it is body
+   size rather than the small print it was. Unlayered to outrank the
+   `text-sm` every page gives it. */
+main .page-title + p.text-muted {
+  font-size: 1rem;
 }
 
 /* Respect a viewer who asked for less motion. */

@@ -31,7 +31,7 @@ export default async function RegisterPage({ params }: { params: Promise<{ local
 
   return (
     <main id="main-content" className="mx-auto w-full max-w-md px-4 py-12 sm:px-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('registerTitle')}</h1>
+      <h1 className="page-title">{t('registerTitle')}</h1>
       <p className="text-muted mt-2 text-sm">{t('registerSubtitle')}</p>
 
       {/* The form is not merely disabled: a closed door with no form behind it

@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
 import { openClassAsStaff } from './class-gate';
 import { SECTION_PATH } from './class-sections';
+import { IconTile } from '@/components/ui/icon';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,6 +50,7 @@ export default async function ClassHomePage({
     {
       section: 'students' as const,
       tint: 'class' as const,
+      icon: 'users' as const,
       label: t('tile.students'),
       value: `${desk.students.joined}/${desk.students.expected}`,
       note:
@@ -59,6 +61,7 @@ export default async function ClassHomePage({
     {
       section: 'students' as const,
       tint: 'class' as const,
+      icon: 'grid' as const,
       label: t('tile.groups'),
       value: String(desk.groups),
       note: t('tile.groupsNote', { count: desk.students.ungrouped }),
@@ -66,6 +69,7 @@ export default async function ClassHomePage({
     {
       section: 'cases' as const,
       tint: 'case' as const,
+      icon: 'briefcase' as const,
       label: t('tile.cases'),
       value: `${desk.cases.complete}/${desk.cases.groups}`,
       note: t('tile.casesNote', { presented: desk.cases.presented }),
@@ -73,6 +77,7 @@ export default async function ClassHomePage({
     {
       section: 'project' as const,
       tint: 'project' as const,
+      icon: 'rocket' as const,
       label: t('tile.project'),
       value: desk.project ? `${desk.project.complete}/${desk.project.groups}` : '–',
       note: desk.project
@@ -88,8 +93,11 @@ export default async function ClassHomePage({
           <li key={tile.label}>
             <Link href={href(tile.section)} className="block h-full">
               <Card tint={tile.tint} className="h-full transition-shadow hover:shadow-md">
-                <p className="text-muted text-sm">{tile.label}</p>
-                <p className="mt-1 text-3xl font-semibold tabular-nums">{tile.value}</p>
+                <div className="flex items-center gap-3">
+                  <IconTile name={tile.icon} tone={tile.tint} size="sm" />
+                  <p className="text-muted text-sm font-medium">{tile.label}</p>
+                </div>
+                <p className="mt-3 text-3xl font-bold tabular-nums">{tile.value}</p>
                 <p className="text-muted mt-1 text-xs">{tile.note}</p>
               </Card>
             </Link>
@@ -99,7 +107,10 @@ export default async function ClassHomePage({
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card tint="todo" testId="class-tasks">
-          <h2 className="text-base font-semibold">{t('tasksTitle')}</h2>
+          <h2 className="flex items-center gap-3 text-xl font-semibold">
+            <IconTile name="check" tone="todo" />
+            {t('tasksTitle')}
+          </h2>
           {desk.tasks.length === 0 ? (
             <p className="text-muted mt-3 text-sm">{t('tasksNone')}</p>
           ) : (
@@ -119,7 +130,10 @@ export default async function ClassHomePage({
         </Card>
 
         <Card testId="class-upcoming">
-          <h2 className="text-base font-semibold">{t('upcomingTitle')}</h2>
+          <h2 className="flex items-center gap-3 text-xl font-semibold">
+            <IconTile name="calendar" tone="project" />
+            {t('upcomingTitle')}
+          </h2>
           {desk.upcoming.length === 0 ? (
             <p className="text-muted mt-3 text-sm">{t('upcomingNone')}</p>
           ) : (

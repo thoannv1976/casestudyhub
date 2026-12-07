@@ -38,7 +38,7 @@ export default async function AdminPage({ params }: { params: Promise<{ locale: 
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         <p className="text-muted mt-2 text-sm">{t('subtitle')}</p>
       </div>
 

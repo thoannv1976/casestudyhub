@@ -32,6 +32,7 @@ import { GroupPicker } from './group-picker';
 import { GroupWorkspace } from './group-workspace';
 import { VolunteerCard } from './volunteer-card';
 import { BlockHeading, WorkSummary, requiredTally } from './work-blocks';
+import { HeroBanner } from '@/components/ui/banner';
 
 export const dynamic = 'force-dynamic';
 
@@ -233,15 +234,17 @@ export default async function StudentClassPage({
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{details.className}</h1>
-        <p className="text-muted mt-2 text-sm">
-          <span className="font-mono">{details.classCode}</span>
-          {ownGroupName ? (
-            <span className="ml-3">{tPage('yourGroup', { group: ownGroupName })}</span>
-          ) : null}
+      <HeroBanner
+        testId="class-banner"
+        eyebrow={tPage('eyebrow')}
+        title={details.className}
+        image="classroom"
+      >
+        <p className="flex flex-wrap gap-x-4 gap-y-1">
+          <span className="font-mono font-semibold">{details.classCode}</span>
+          {ownGroupName ? <span>{tPage('yourGroup', { group: ownGroupName })}</span> : null}
         </p>
-      </div>
+      </HeroBanner>
 
       <nav aria-label={tPage('summaryLabel')} className="grid gap-3 sm:grid-cols-2">
         <WorkSummary
@@ -267,7 +270,12 @@ export default async function StudentClassPage({
       </nav>
 
       <Card tint="case" id="case-study" testId="block-case-study">
-        <BlockHeading number={1} title={tPage('caseTitle')} hint={tPage('caseHint')} />
+        <BlockHeading
+          number={1}
+          title={tPage('caseTitle')}
+          hint={tPage('caseHint')}
+          image="caseAnalysis"
+        />
         <div className="mt-5 space-y-5">
           {picker ? (
             <CasePicker
@@ -316,7 +324,12 @@ export default async function StudentClassPage({
       </Card>
 
       <Card tint="project" id="group-project" testId="block-group-project">
-        <BlockHeading number={2} title={tPage('projectTitle')} hint={tPage('projectHint')} />
+        <BlockHeading
+          number={2}
+          title={tPage('projectTitle')}
+          hint={tPage('projectHint')}
+          image="shopApp"
+        />
         <div className="mt-5 space-y-5">
           {project ? (
             <div className="surface-card rounded-xl p-4 sm:p-5">

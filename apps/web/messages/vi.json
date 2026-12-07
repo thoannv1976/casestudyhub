@@ -432,7 +432,9 @@
     "noClassesStaff": "Bạn chưa phụ trách lớp nào. Tạo lớp ở trang Giảng dạy.",
     "noClassesStudent": "Bạn chưa vào lớp nào. Hãy hỏi giảng viên mã lớp.",
     "noGroupYet": "Bạn chưa có nhóm ở lớp {className}.",
-    "chooseGroup": "Vào lớp để tham gia nhóm"
+    "chooseGroup": "Vào lớp để tham gia nhóm",
+    "bannerStudent": "Việc còn phải làm ở từng lớp, và những gì bạn đã nộp.",
+    "bannerStaff": "Các lớp của bạn và những việc đang chờ bạn xử lý."
   },
   "profile": {
     "title": "Hồ sơ của tôi",
@@ -1772,7 +1774,8 @@
     "allHandedIn": "Đã nộp đủ",
     "handedInCount": "Đã nộp {done}/{total} mục bắt buộc",
     "dueOn": "Hạn {when}",
-    "caseChosenWaiting": "Nhóm bạn đã chọn case. Ô nộp bài sẽ hiện ở đây khi giảng viên xác nhận và đặt hạn nộp."
+    "caseChosenWaiting": "Nhóm bạn đã chọn case. Ô nộp bài sẽ hiện ở đây khi giảng viên xác nhận và đặt hạn nộp.",
+    "eyebrow": "Lớp của tôi"
   },
   "studentBoard": {
     "yourGroup": "Nhóm của bạn: {group}",

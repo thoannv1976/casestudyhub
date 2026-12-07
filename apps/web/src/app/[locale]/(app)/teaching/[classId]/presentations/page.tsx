@@ -8,6 +8,7 @@ import {
 } from '@casestudyhub/core';
 import { Card, CardTitle } from '@/components/ui/card';
 import { openClassAsStaff } from '../class-gate';
+import { Illustration } from '@/components/ui/banner';
 import { DrawPanel } from '../draw-panel';
 import { SessionBoard } from '../session-board';
 
@@ -49,8 +50,17 @@ export default async function ClassPresentationsPage({
     <div className="space-y-8">
       {assignments.length > 0 ? (
         <Card tint="case" testId="block-draw">
-          <CardTitle>{tDraw('title')}</CardTitle>
-          <p className="text-muted mt-2 text-sm">{tDraw('hint')}</p>
+          <div className="flex items-start gap-4">
+            <div className="min-w-0 flex-1">
+              <CardTitle icon="presentation" tone="case">
+                {tDraw('title')}
+              </CardTitle>
+              <p className="text-muted mt-2 text-sm">{tDraw('hint')}</p>
+            </div>
+            <div className="hidden w-28 shrink-0 md:block lg:w-36">
+              <Illustration name="draw" />
+            </div>
+          </div>
           <div className="mt-4">
             <DrawPanel
               classId={classId}
@@ -63,7 +73,9 @@ export default async function ClassPresentationsPage({
       ) : null}
 
       <Card tint="case" testId="block-sessions">
-        <CardTitle>{tSession('boardTitle')}</CardTitle>
+        <CardTitle icon="calendar" tone="case">
+          {tSession('boardTitle')}
+        </CardTitle>
         <p className="text-muted mt-2 text-sm">{tSession('boardHint')}</p>
         <div className="mt-4">
           <SessionBoard

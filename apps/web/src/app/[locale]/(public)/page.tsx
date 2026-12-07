@@ -4,6 +4,7 @@ import {
   aiAssessableMaxPoints,
   type PresentationRole,
 } from '@casestudyhub/shared';
+import { Illustration } from '@/components/ui/banner';
 import { Badge, Card, CardBody, CardTitle, Section } from '@/components/ui/card';
 import { LocaleSwitcher } from '@/components/locale-switcher';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -17,6 +18,9 @@ import { getSessionUser } from '@casestudyhub/core/auth/session';
  * edited rules, and a signed-out visitor has no right to them.
  */
 const policy = DEFAULT_PRESENTATION_POLICY;
+
+const PILLAR_ICON = { 1: 'presentation', 2: 'chart', 3: 'users' } as const;
+const PILLAR_TONE = { 1: 'case', 2: 'project', 3: 'class' } as const;
 
 // The header shows either "sign in" or "dashboard", so this page is rendered
 // per request rather than prebuilt.
@@ -78,19 +82,21 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-10 border-b border-[var(--border-subtle)] bg-[var(--surface)]/90 backdrop-blur">
+      <header className="app-header sticky top-0 z-10 shadow-md">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-2">
             <span
               aria-hidden="true"
-              className="bg-brand-600 flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold text-white"
+              className="bg-accent-500 flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold text-white ring-2 ring-white/30"
             >
               CH
             </span>
             {/* The wordmark costs a hundred pixels the header does not have on
                 a 360px phone, which pushed the whole page sideways. Hidden
                 rather than dropped: a screen reader still announces it. */}
-            <span className="sr-only font-semibold sm:not-sr-only">{tApp('name')}</span>
+            <span className="sr-only text-lg font-bold tracking-tight sm:not-sr-only">
+              {tApp('name')}
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <LocaleSwitcher />
@@ -98,7 +104,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             {user ? (
               <Link
                 href="/dashboard"
-                className="bg-brand-600 hover:bg-brand-700 inline-flex h-9 items-center rounded-full px-4 text-sm font-medium text-white transition-colors"
+                className="bg-accent-500 hover:bg-accent-600 inline-flex h-9 items-center rounded-full px-4 text-sm font-semibold text-white transition-colors"
               >
                 {tNav('dashboard')}
               </Link>
@@ -112,7 +118,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 </Link>
                 <Link
                   href="/register"
-                  className="bg-brand-600 hover:bg-brand-700 inline-flex h-9 items-center rounded-full px-4 text-sm font-medium text-white transition-colors"
+                  className="bg-accent-500 hover:bg-accent-600 inline-flex h-9 items-center rounded-full px-4 text-sm font-semibold text-white transition-colors"
                 >
                   {tCommon('register')}
                 </Link>
@@ -123,24 +129,33 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       </header>
 
       <main id="main-content" className="flex-1">
-        <div className="bg-[var(--surface-muted)]">
-          <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6">
-            <Badge tone="brand">{tApp('fullName')}</Badge>
-            <h1 className="mt-5 max-w-4xl text-3xl font-semibold tracking-tight sm:text-5xl">
-              {t('heroTitle')}
-            </h1>
-            <p className="text-muted mt-5 max-w-3xl text-base leading-relaxed">
-              {t('heroSubtitle')}
-            </p>
-            <p className="text-muted mt-6 text-sm italic">{t('heroNote')}</p>
-          </div>
+        <div className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6">
+          <section className="hero-banner rounded-3xl px-6 py-10 shadow-lg sm:px-10 sm:py-14">
+            <div className="flex items-center gap-10">
+              <div className="min-w-0 flex-1">
+                <p className="eyebrow">{tApp('fullName')}</p>
+                <h1 className="mt-4 max-w-3xl text-3xl font-bold tracking-tight sm:text-5xl">
+                  {t('heroTitle')}
+                </h1>
+                <p className="mt-5 max-w-2xl text-base leading-relaxed sm:text-lg">
+                  {t('heroSubtitle')}
+                </p>
+                <p className="mt-6 text-sm italic opacity-90">{t('heroNote')}</p>
+              </div>
+              <div className="hidden w-72 shrink-0 rounded-2xl bg-white/90 p-2 shadow-xl md:block lg:w-96">
+                <Illustration name="classroom" priority />
+              </div>
+            </div>
+          </section>
         </div>
 
         <Section id="pillars" title={t('pillarsTitle')}>
           <div className="grid gap-4 md:grid-cols-3">
             {([1, 2, 3] as const).map((n) => (
               <Card key={n}>
-                <CardTitle>{t(`pillar${n}Title`)}</CardTitle>
+                <CardTitle icon={PILLAR_ICON[n]} tone={PILLAR_TONE[n]}>
+                  {t(`pillar${n}Title`)}
+                </CardTitle>
                 <CardBody>{t(`pillar${n}Body`)}</CardBody>
               </Card>
             ))}

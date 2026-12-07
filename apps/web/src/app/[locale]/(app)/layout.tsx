@@ -5,6 +5,7 @@ import { getSessionUser } from '@casestudyhub/core/auth/session';
 import { AppNav, type NavItem } from '@/components/app-nav';
 import { LocaleSwitcher } from '@/components/locale-switcher';
 import { NotificationBell } from '@/components/notification-bell';
+import { PageEyebrow } from '@/components/page-eyebrow';
 import { SignOutButton } from '@/components/sign-out-button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Link } from '@/i18n/navigation';
@@ -35,38 +36,40 @@ export default async function AppLayout({
 
   const tApp = await getTranslations('app');
 
-  const items: NavItem[] = [{ href: '/dashboard', labelKey: 'dashboard' }];
+  const items: NavItem[] = [{ href: '/dashboard', labelKey: 'dashboard', icon: 'grid' }];
   if (user.role === 'student') {
-    items.push({ href: '/classes', labelKey: 'myClasses' });
-    items.push({ href: '/portfolio', labelKey: 'portfolio' });
+    items.push({ href: '/classes', labelKey: 'myClasses', icon: 'school' });
+    items.push({ href: '/portfolio', labelKey: 'portfolio', icon: 'folder' });
   }
   if (user.role === 'lecturer' || user.role === 'admin') {
-    items.push({ href: '/teaching', labelKey: 'teaching' });
+    items.push({ href: '/teaching', labelKey: 'teaching', icon: 'school' });
     // The academic rules themselves, for whoever may author them. The page
     // checks the permission again; this only decides whether to offer it.
-    items.push({ href: '/framework', labelKey: 'framework' });
+    items.push({ href: '/framework', labelKey: 'framework', icon: 'clipboard' });
   }
-  items.push({ href: '/cases', labelKey: 'caseLibrary' });
-  items.push({ href: '/profile', labelKey: 'profile' });
+  items.push({ href: '/cases', labelKey: 'caseLibrary', icon: 'book' });
+  items.push({ href: '/profile', labelKey: 'profile', icon: 'user' });
   if (user.role === 'admin') {
-    items.push({ href: '/admin', labelKey: 'admin' });
+    items.push({ href: '/admin', labelKey: 'admin', icon: 'shield' });
   }
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-10 border-b border-[var(--border-subtle)] bg-[var(--surface)]/90 backdrop-blur">
+      <header className="app-header sticky top-0 z-10 shadow-md">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link href="/dashboard" className="flex items-center gap-2">
             <span
               aria-hidden="true"
-              className="bg-brand-600 flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold text-white"
+              className="bg-accent-500 flex h-9 w-9 items-center justify-center rounded-lg text-sm font-bold text-white ring-2 ring-white/30"
             >
               CH
             </span>
             {/* The wordmark stands down on a phone: four controls and a name
                 do not fit in 390px, and the mark alone still says where you
                 are. */}
-            <span className="hidden font-semibold sm:inline">{tApp('name')}</span>
+            <span className="hidden text-lg font-bold tracking-tight sm:inline">
+              {tApp('name')}
+            </span>
           </Link>
           <div className="flex items-center gap-1 sm:gap-2">
             <NotificationBell />
@@ -82,6 +85,7 @@ export default async function AppLayout({
           <AppNav items={items} variant="sidebar" />
         </aside>
         <main id="main-content" className="min-w-0 flex-1 pb-20 md:pb-0">
+          <PageEyebrow items={items} />
           {children}
         </main>
       </div>

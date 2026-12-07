@@ -36,7 +36,7 @@ export default async function ChangePasswordPage({
 
   return (
     <main id="main-content" className="mx-auto w-full max-w-md px-4 py-12 sm:px-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+      <h1 className="page-title">{t('title')}</h1>
       <p className="text-muted mt-2 text-sm">{t('subtitle')}</p>
 
       {user.mustChangePassword ? (

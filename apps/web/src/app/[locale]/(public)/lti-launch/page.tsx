@@ -26,7 +26,7 @@ export default async function LtiLaunchPage({ params }: { params: Promise<{ loca
 
   return (
     <main id="main-content" className="mx-auto w-full max-w-md px-4 py-12 sm:px-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('launchTitle')}</h1>
+      <h1 className="page-title">{t('launchTitle')}</h1>
       <div className="surface-card mt-8 rounded-xl p-6">
         <LtiLaunch locale={locale} />
       </div>

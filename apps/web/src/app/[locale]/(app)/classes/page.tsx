@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getClassById, listClassesOfStudent } from '@casestudyhub/core';
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
-import { Badge, Card, CardBody, CardTitle } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/banner';
+import { Badge, Card, CardTitle } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
 import { JoinClassForm } from './join-class-form';
 
@@ -36,7 +37,7 @@ export default async function MyClassesPage({ params }: { params: Promise<{ loca
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         <p className="text-muted mt-2 text-sm">{t('subtitle')}</p>
       </div>
 
@@ -49,7 +50,7 @@ export default async function MyClassesPage({ params }: { params: Promise<{ loca
 
       {classes.length === 0 ? (
         <Card>
-          <CardBody>{t('empty')}</CardBody>
+          <EmptyState>{t('empty')}</EmptyState>
         </Card>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
@@ -58,7 +59,9 @@ export default async function MyClassesPage({ params }: { params: Promise<{ loca
               <Link href={`/classes/${enrollment.classId}`} className="block h-full">
                 <Card className="hover:border-brand-400 h-full transition-colors">
                   <div className="flex items-start justify-between gap-3">
-                    <CardTitle>{details?.className ?? enrollment.classId}</CardTitle>
+                    <CardTitle icon="school" tone="class">
+                      {details?.className ?? enrollment.classId}
+                    </CardTitle>
                     <Badge tone={enrollment.status === 'active' ? 'success' : 'warning'}>
                       {enrollment.status === 'active' ? t('statusActive') : t('statusPending')}
                     </Badge>

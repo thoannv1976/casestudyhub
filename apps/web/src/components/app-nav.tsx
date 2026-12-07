@@ -2,10 +2,12 @@
 
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
+import { Icon, type IconName } from '@/components/ui/icon';
 
 export interface NavItem {
   href: string;
   labelKey: string;
+  icon: IconName;
 }
 
 /**
@@ -28,14 +30,14 @@ export function AppNav({ items, variant }: { items: NavItem[]; variant: 'sidebar
         const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
         const classes =
           variant === 'sidebar'
-            ? `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+            ? `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                 active
-                  ? 'bg-brand-600 text-white shadow-sm'
+                  ? 'bg-brand-700 text-white shadow-sm'
                   : 'text-muted hover:bg-[var(--surface-muted)] hover:text-[var(--text-strong)]'
               }`
             : // On the phone bar the active item is named by a rule above it:
               // a filled pill in a six-across strip leaves no room for the word.
-              `relative py-3 text-center text-xs font-medium transition-colors ${
+              `relative flex flex-col items-center gap-0.5 pt-2 pb-1.5 text-center text-xs font-medium transition-colors ${
                 active
                   ? 'text-brand-600 dark:text-brand-300 before:bg-brand-600 dark:before:bg-brand-300 before:absolute before:inset-x-3 before:top-0 before:h-0.5 before:rounded-full'
                   : 'text-muted'
@@ -48,7 +50,13 @@ export function AppNav({ items, variant }: { items: NavItem[]; variant: 'sidebar
             aria-current={active ? 'page' : undefined}
             className={classes}
           >
-            {t(item.labelKey)}
+            <Icon
+              name={item.icon}
+              className={`h-5 w-5 shrink-0 ${variant === 'sidebar' && !active ? 'text-brand-600 dark:text-brand-300' : ''}`}
+            />
+            <span className={variant === 'mobile' ? 'leading-tight' : undefined}>
+              {t(item.labelKey)}
+            </span>
           </Link>
         );
       })}

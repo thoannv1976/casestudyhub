@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getSessionUser } from '@casestudyhub/core/auth/session';
+import { Illustration } from '@/components/ui/banner';
 import { Link } from '@/i18n/navigation';
 import { LoginForm } from './login-form';
 
@@ -25,10 +26,19 @@ export default async function LoginPage({ params }: { params: Promise<{ locale: 
   if (await getSessionUser()) redirect(`/${locale}/dashboard`);
 
   const t = await getTranslations('auth');
+  const tApp = await getTranslations('app');
 
   return (
     <main id="main-content" className="mx-auto w-full max-w-md px-4 py-12 sm:px-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('signInTitle')}</h1>
+      {/* The same drawing as the front page, so arriving from Moodle or from
+          the home page, it is plainly the same place. */}
+      <div className="hero-banner mb-8 hidden rounded-2xl p-3 shadow-md sm:block">
+        <div className="rounded-xl bg-white/90 p-1.5">
+          <Illustration name="classroom" priority />
+        </div>
+      </div>
+      <p className="eyebrow">{tApp('name')}</p>
+      <h1 className="page-title mt-2">{t('signInTitle')}</h1>
       <p className="text-muted mt-2 text-sm">{t('signInSubtitle')}</p>
 
       <div className="surface-card mt-8 rounded-xl p-6">

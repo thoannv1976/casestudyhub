@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { classMenuCounts, getClassById } from '@casestudyhub/core';
-import { Badge } from '@/components/ui/card';
+import { HeroBanner } from '@/components/ui/banner';
 import { openClassAsStaff } from './class-gate';
+import { ClassBannerArt } from './class-banner-art';
 import { ClassMenu } from './class-menu';
 
 /**
@@ -36,19 +37,27 @@ export default async function ClassLayout({
   if ('denied' in access) return access.denied;
 
   const { details } = access;
-  const [counts, t] = await Promise.all([classMenuCounts(classId), getTranslations('roster')]);
+  const [counts, t, tNav] = await Promise.all([
+    classMenuCounts(classId),
+    getTranslations('roster'),
+    getTranslations('nav'),
+  ]);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{details.className}</h1>
-          <p className="text-muted mt-1 font-mono text-sm">{details.classCode}</p>
-        </div>
-        <Badge tone="brand">
-          {t('joinedCount', { joined: counts.joined, expected: counts.expected })}
-        </Badge>
-      </div>
+      <HeroBanner
+        testId="class-banner"
+        eyebrow={tNav('teaching')}
+        title={details.className}
+        aside={<ClassBannerArt classId={classId} />}
+      >
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="font-mono font-semibold">{details.classCode}</span>
+          <span className="rounded-full bg-white/20 px-3 py-0.5 text-sm font-semibold">
+            {t('joinedCount', { joined: counts.joined, expected: counts.expected })}
+          </span>
+        </p>
+      </HeroBanner>
 
       <ClassMenu classId={classId} counts={counts} />
 

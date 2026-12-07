@@ -1,6 +1,15 @@
 # Kế hoạch 07/12/2026 — Giao diện kiểu LMS: chữ rõ cấp, tông xanh + vàng cam, hình minh hoạ
 
-Trạng thái: **chờ chủ dự án duyệt**. Chưa sửa dòng code nào.
+Trạng thái: **đã duyệt 08/12/2026** theo đề xuất: (b) Claude tạo hình trên Gemini bằng Chrome của thầy, phông Be Vietnam Pro, làm toàn bộ app một lần. **Đã làm xong**, chờ thầy xem 8 hình trước khi deploy.
+
+## Kết quả (08/12/2026)
+
+- 8 hình gốc PNG (2336×1752) ở `D:\TEACH 2026 - APPS 2 - Case study HUB\hinh-minh-hoa`, kèm ảnh xem trước `xem-truoc-8-hinh.jpg`. Bản đưa vào app là WebP 800×600, 9–52 KB mỗi hình, tạo lại bằng `node scripts/illustrations/build.mjs "<thư mục PNG>"`. Đoạn này cắt bỏ dấu sao nhỏ Gemini đặt ở góc dưới phải.
+- Hình là trang trí bên cạnh chữ đã nói đủ ý, nên để `alt=""` (trình đọc màn hình bỏ qua) thay vì mô tả song ngữ như dự kiến: đọc mô tả hình chỉ làm người khiếm thị nghe thừa.
+- Cỡ chữ: tiêu đề trang 26–32 px, tiêu đề khối 20 px, nội dung chính 16 px. Bảng, nút và chữ phụ dùng 15 px (trước là 14 px), ghi chú 13 px (trước là 12 px): đưa bảng lên 16 px làm bảng 8 cột của giảng viên tràn ngang.
+- Menu lớp của giảng viên đổi từ tab sang nút bo tròn tự xuống dòng: thêm biểu tượng thì bảy mục không còn vừa một dòng, và tab bị cắt ở mép thì không ai biết là có.
+- Banner trang lớp của giảng viên nằm ở mọi mục của lớp; hình minh hoạ chỉ hiện ở Tổng quan, không hiện ở trang chấm điểm và phòng thuyết trình.
+- Hình "bốc thăm" đặt cạnh khối Bốc thăm ở mục Thuyết trình; hình "khen thưởng" ở banner trang Hồ sơ học tập; hình "trang trống" ở danh sách lớp/lớp giảng dạy khi chưa có lớp.
 
 Mẫu tham chiếu là LMS aiedu2026.com (ảnh thầy gửi 07/12):
 

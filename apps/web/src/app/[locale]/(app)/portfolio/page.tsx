@@ -4,6 +4,7 @@ import { roleKeyOf } from '@casestudyhub/shared';
 import { studentPortfolio } from '@casestudyhub/core';
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
 import { Badge, Card, CardTitle } from '@/components/ui/card';
+import { HeroBanner } from '@/components/ui/banner';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Portfolio' };
@@ -31,13 +32,14 @@ export default async function PortfolioPage({ params }: { params: Promise<{ loca
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
-        <p className="text-muted mt-2 text-sm">{t('subtitle')}</p>
-      </div>
+      <HeroBanner title={t('title')} image="award" testId="portfolio-banner">
+        <p>{t('subtitle')}</p>
+      </HeroBanner>
 
       <Card>
-        <CardTitle>{t('contributionTitle')}</CardTitle>
+        <CardTitle icon="star" tone="me">
+          {t('contributionTitle')}
+        </CardTitle>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { key: 'classes', value: totals.classes },

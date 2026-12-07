@@ -1,6 +1,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import type { Deliverable } from '@casestudyhub/shared';
 import type { CardTint } from '@/components/ui/card';
+import { Illustration, type IllustrationName } from '@/components/ui/banner';
 
 /**
  * The two pieces of work a group owes - the case study and the class group
@@ -28,23 +29,31 @@ export function BlockHeading({
   number,
   title,
   hint,
+  image,
 }: {
   number: number;
   title: string;
   hint: string;
+  /** A small drawing on the right, from a tablet up. */
+  image?: IllustrationName;
 }) {
   return (
     <div className="flex items-start gap-3">
       <span
         aria-hidden="true"
-        className="tint-number inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-semibold text-white"
+        className="tint-number inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg font-bold text-white"
       >
         {number}
       </span>
-      <div>
-        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-        <p className="text-muted mt-1 text-sm">{hint}</p>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{title}</h2>
+        <p className="text-muted mt-1 text-base">{hint}</p>
       </div>
+      {image ? (
+        <div className="hidden w-32 shrink-0 md:block lg:w-40">
+          <Illustration name={image} />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -86,7 +95,7 @@ export function WorkSummary({
         >
           {number}
         </span>
-        <span className="font-semibold">{title}</span>
+        <span className="text-lg font-semibold">{title}</span>
         {complete ? (
           <span className="ml-auto rounded-full bg-[var(--tone-success-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--tone-success-fg)]">
             {t('allHandedIn')}

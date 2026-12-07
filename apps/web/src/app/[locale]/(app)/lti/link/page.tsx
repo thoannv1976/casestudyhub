@@ -45,7 +45,7 @@ export default async function LtiLinkPage({
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('linkTitle')}</h1>
+      <h1 className="page-title">{t('linkTitle')}</h1>
       <Card>
         <CardTitle>{t('linkCourse', { course: pending.courseTitle })}</CardTitle>
         <p className="text-muted mt-2 text-sm">{t('linkHint')}</p>

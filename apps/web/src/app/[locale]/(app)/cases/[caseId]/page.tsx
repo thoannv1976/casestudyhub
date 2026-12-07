@@ -88,7 +88,7 @@ export default async function CaseKnowledgePage({
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{caseStudy.title}</h1>
+        <h1 className="page-title">{caseStudy.title}</h1>
         <p className="text-muted mt-2 font-mono text-sm">{caseStudy.caseCode}</p>
       </div>
 

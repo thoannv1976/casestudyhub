@@ -35,7 +35,7 @@ export default async function UserAdminPage({ params }: { params: Promise<{ loca
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         <p className="text-muted mt-2 text-sm">{t('subtitle')}</p>
       </div>
       <AccountImport />

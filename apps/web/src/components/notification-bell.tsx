@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
+import { Icon } from '@/components/ui/icon';
 
 /**
  * The bell in the header, on every page.
@@ -43,9 +44,7 @@ export function NotificationBell() {
       aria-label={unread > 0 ? t('unreadLabel', { count: unread }) : t('title')}
       className="text-muted relative inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-[var(--surface-muted)]"
     >
-      <span aria-hidden="true" className="text-lg leading-none">
-        🔔
-      </span>
+      <Icon name="bell" className="h-5 w-5" />
       {unread > 0 ? (
         <span
           aria-hidden="true"

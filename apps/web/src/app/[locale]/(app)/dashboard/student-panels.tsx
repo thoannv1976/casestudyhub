@@ -1,6 +1,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import type { StudentClassPanel, StudentDone, StudentTodo } from '@casestudyhub/core';
 import { Badge, Card } from '@/components/ui/card';
+import { IconTile } from '@/components/ui/icon';
 import { Link } from '@/i18n/navigation';
 
 /**
@@ -27,7 +28,11 @@ function StudentPanel({ panel }: { panel: StudentClassPanel }) {
   return (
     <section aria-labelledby={`panel-${panel.classId}`} data-testid="student-panel">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id={`panel-${panel.classId}`} className="text-xl font-semibold tracking-tight">
+        <h2
+          id={`panel-${panel.classId}`}
+          className="flex items-center gap-3 text-2xl font-bold tracking-tight"
+        >
+          <IconTile name="school" tone="class" />
           <Link href={`/classes/${panel.classId}`} className="hover:underline">
             {panel.className}
           </Link>
@@ -42,7 +47,8 @@ function StudentPanel({ panel }: { panel: StudentClassPanel }) {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card tint="todo" testId="student-todo">
-          <h3 className="flex items-center gap-2 text-base font-semibold">
+          <h3 className="flex items-center gap-2 text-lg font-semibold">
+            <IconTile name="check" tone="todo" size="sm" />
             {t('todoTitle')}
             <Badge tone={panel.todo.length === 0 ? 'success' : 'danger'}>{panel.todo.length}</Badge>
           </h3>
@@ -58,7 +64,8 @@ function StudentPanel({ panel }: { panel: StudentClassPanel }) {
         </Card>
 
         <Card tint="class" testId="student-done">
-          <h3 className="flex items-center gap-2 text-base font-semibold">
+          <h3 className="flex items-center gap-2 text-lg font-semibold">
+            <IconTile name="star" tone="class" size="sm" />
             {t('doneTitle')}
             <Badge tone="success">{panel.done.length}</Badge>
           </h3>
@@ -74,7 +81,10 @@ function StudentPanel({ panel }: { panel: StudentClassPanel }) {
         </Card>
 
         <Card tint="me" testId="student-stats">
-          <h3 className="text-base font-semibold">{t('statsTitle')}</h3>
+          <h3 className="flex items-center gap-2 text-lg font-semibold">
+            <IconTile name="chart" tone="me" size="sm" />
+            {t('statsTitle')}
+          </h3>
           <Stats panel={panel} />
         </Card>
       </div>
@@ -234,16 +244,22 @@ function Stats({ panel }: { panel: StudentClassPanel }) {
   return (
     <div className="mt-3 space-y-4">
       <dl className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-lg bg-[var(--surface-raised)] p-2">
-          <dt className="text-muted text-xs">{t('stats.students')}</dt>
+        <div className="min-w-0 rounded-lg bg-[var(--surface-raised)] px-1 py-2">
+          <dt className="text-muted text-xs [overflow-wrap:anywhere] hyphens-auto">
+            {t('stats.students')}
+          </dt>
           <dd className="text-xl font-semibold tabular-nums">{stats.students}</dd>
         </div>
-        <div className="rounded-lg bg-[var(--surface-raised)] p-2">
-          <dt className="text-muted text-xs">{t('stats.groups')}</dt>
+        <div className="min-w-0 rounded-lg bg-[var(--surface-raised)] px-1 py-2">
+          <dt className="text-muted text-xs [overflow-wrap:anywhere] hyphens-auto">
+            {t('stats.groups')}
+          </dt>
           <dd className="text-xl font-semibold tabular-nums">{stats.groups}</dd>
         </div>
-        <div className="rounded-lg bg-[var(--surface-raised)] p-2">
-          <dt className="text-muted text-xs">{t('stats.presentations')}</dt>
+        <div className="min-w-0 rounded-lg bg-[var(--surface-raised)] px-1 py-2">
+          <dt className="text-muted text-xs [overflow-wrap:anywhere] hyphens-auto">
+            {t('stats.presentations')}
+          </dt>
           <dd className="text-xl font-semibold tabular-nums">{stats.presentationsHeld}</dd>
         </div>
       </dl>

@@ -3,6 +3,7 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import { PROGRESS_TONE } from '@casestudyhub/shared';
 import { dashboardFor, getUserProfile, studentOverview } from '@casestudyhub/core';
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
+import { EmptyState, HeroBanner } from '@/components/ui/banner';
 import { Badge, Card, CardTitle } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
 import { StudentPanels } from './student-panels';
@@ -55,16 +56,20 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {t('welcome', { name: profile?.fullName ?? user.email })}
-        </h1>
-        <Badge tone="brand">{t(ROLE_LABEL_KEY[user.role])}</Badge>
-      </div>
+      <HeroBanner
+        testId="dashboard-banner"
+        eyebrow={t(ROLE_LABEL_KEY[user.role])}
+        title={t('welcome', { name: profile?.fullName ?? user.email })}
+        image={isStaff ? 'lecturer' : 'teamwork'}
+      >
+        <p>{isStaff ? t('bannerStaff') : t('bannerStudent')}</p>
+      </HeroBanner>
 
       {board.live.length > 0 ? (
         <Card>
-          <CardTitle>{t('liveNow')}</CardTitle>
+          <CardTitle icon="presentation" tone="todo">
+            {t('liveNow')}
+          </CardTitle>
           <ul className="mt-4 space-y-2 text-sm" data-testid="dashboard-live">
             {board.live.map((session) => (
               <li key={session.sessionId}>
@@ -90,7 +95,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
           A student's work is in the panels above, so this is staff only. */}
       {isStaff && board.classes.length > 0 ? (
         <Card>
-          <CardTitle>{isStaff ? t('waitingOnYou') : t('yourWork')}</CardTitle>
+          <CardTitle icon="check" tone="todo">
+            {isStaff ? t('waitingOnYou') : t('yourWork')}
+          </CardTitle>
           {!isStaff && board.withoutGroup.length > 0 ? (
             <ul className="mt-3 space-y-2 text-sm" data-testid="dashboard-no-group">
               {board.withoutGroup.map((row) => (
@@ -152,7 +159,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
 
       {!isStaff && board.published.length > 0 ? (
         <Card>
-          <CardTitle>{t('yourMarks')}</CardTitle>
+          <CardTitle icon="star" tone="me">
+            {t('yourMarks')}
+          </CardTitle>
           <ul className="mt-4 space-y-2 text-sm" data-testid="dashboard-marks">
             {board.published.map((row) => (
               <li key={row.assignmentId}>
@@ -167,11 +176,11 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
       ) : null}
 
       <Card>
-        <CardTitle>{isStaff ? t('yourClasses') : t('enrolledOn')}</CardTitle>
+        <CardTitle icon="school" tone="class">
+          {isStaff ? t('yourClasses') : t('enrolledOn')}
+        </CardTitle>
         {board.classes.length === 0 ? (
-          <p className="text-muted mt-3 text-sm">
-            {isStaff ? t('noClassesStaff') : t('noClassesStudent')}
-          </p>
+          <EmptyState>{isStaff ? t('noClassesStaff') : t('noClassesStudent')}</EmptyState>
         ) : (
           <ul className="mt-4 flex flex-wrap gap-2 text-sm">
             {board.classes.map((row) => (
