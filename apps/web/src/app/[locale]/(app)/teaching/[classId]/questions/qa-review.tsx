@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { AfterClassQa, AiProviderName, ClassQuestion } from '@casestudyhub/shared';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import { Badge, Card } from '@/components/ui/card';
 import { Alert, Button, Field, Input, Select, Textarea } from '@/components/ui/form';
 
@@ -259,6 +259,12 @@ export function QaReview({
                 {busy === `suggest-${session.id}` ? t('suggesting') : t('suggest')}
               </Button>
               <span className="text-muted text-xs">{t('suggestHint')}</span>
+              <Link
+                href={`/teaching/${classId}/questions/${session.id}`}
+                className="text-brand-600 dark:text-brand-300 text-sm font-medium underline"
+              >
+                {t('boardLink')}
+              </Link>
             </div>
 
             <ul className="mt-4 space-y-4">

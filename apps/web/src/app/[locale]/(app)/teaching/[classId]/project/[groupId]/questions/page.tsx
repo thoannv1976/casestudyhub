@@ -14,7 +14,7 @@ import {
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
 import { Alert } from '@/components/ui/form';
 import { Card } from '@/components/ui/card';
-import { QuestionBoard } from './question-board';
+import { QuestionBoard } from '../../../questions/question-board';
 
 export const dynamic = 'force-dynamic';
 

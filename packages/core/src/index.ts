@@ -25,6 +25,7 @@ export * from './projects/projects';
 export * from './submissions/submissions';
 export * from './submissions/reminders';
 export * from './sessions/sessions';
+export * from './sessions/draw';
 export * from './questions/questions';
 export * from './peer-reviews/peer-reviews';
 export * from './grading/assessments';

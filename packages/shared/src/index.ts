@@ -6,6 +6,7 @@ export * from './domain/case-study';
 export * from './domain/files';
 export * from './domain/questions';
 export * from './domain/peer-review';
+export * from './domain/draw';
 export * from './domain/assessment';
 export * from './domain/ai';
 export * from './analytics/analytics';

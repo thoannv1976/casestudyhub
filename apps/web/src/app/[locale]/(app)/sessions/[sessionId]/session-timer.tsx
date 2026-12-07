@@ -131,19 +131,54 @@ export function SessionTimer({
             >
               {session.questionsOpen ? t('closeQuestions') : t('openQuestions')}
             </Button>
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={() =>
-                void control({
-                  action: 'window',
-                  window: 'peerReview',
-                  open: !session.peerReviewOpen,
-                })
-              }
-            >
-              {session.peerReviewOpen ? t('closePeerReview') : t('openPeerReview')}
-            </Button>
+            {session.audienceScoring || session.peerReviewOpen ? (
+              <Button
+                variant="ghost"
+                disabled={busy}
+                onClick={() =>
+                  void control({
+                    action: 'window',
+                    window: 'peerReview',
+                    open: !session.peerReviewOpen,
+                  })
+                }
+              >
+                {session.peerReviewOpen ? t('closePeerReview') : t('openPeerReview')}
+              </Button>
+            ) : (
+              // The first opening decides how the class scores this group;
+              // after that the one button only opens and closes.
+              <>
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() =>
+                    void control({
+                      action: 'window',
+                      window: 'peerReview',
+                      open: true,
+                      mode: 'quick',
+                    })
+                  }
+                >
+                  {t('openQuickReview')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() =>
+                    void control({
+                      action: 'window',
+                      window: 'peerReview',
+                      open: true,
+                      mode: 'rubric',
+                    })
+                  }
+                >
+                  {t('openRubricReview')}
+                </Button>
+              </>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-1">

@@ -37,6 +37,7 @@ export async function POST(
       status?: string;
       window?: string;
       open?: boolean;
+      mode?: string;
     };
 
     switch (body.action) {
@@ -61,7 +62,9 @@ export async function POST(
         if (body.window !== 'questions' && body.window !== 'peerReview') {
           throw new AppError('VALIDATION_FAILED', 'errors.validationFailed');
         }
-        await setWindow(sessionId, body.window, body.open === true);
+        // How the class scores is fixed the first time scoring opens.
+        const mode = body.mode === 'quick' || body.mode === 'rubric' ? body.mode : undefined;
+        await setWindow(sessionId, body.window, body.open === true, mode);
         break;
       }
       default:

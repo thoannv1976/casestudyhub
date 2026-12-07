@@ -24,9 +24,16 @@ export const peerReviewSchema = z.object({
   reviewerStudentId: z.string().min(1),
   /** The reviewer's own group, so a lecturer can see who scored whom. */
   reviewerGroupId: z.string().nullable().default(null),
+  /**
+   * Which form was filled in. A quick review leaves `scores` empty and keeps
+   * the group's 1-10 in `total`, so every summary of totals still reads it.
+   */
+  mode: z.enum(['rubric', 'quick']).default('rubric'),
   /** One score per rubric criterion, keyed by criterion id. */
   scores: z.record(z.string(), z.number().nonnegative()),
   total: z.number().nonnegative(),
+  /** Quick form only: 1-10 for each presenter scored, keyed by their uid. */
+  memberScores: z.record(z.string(), z.number().int().min(1).max(10)).optional(),
   comment: z.string().max(2000).optional(),
   rubricId: z.string().min(1),
   rubricVersion: z.string().min(1),
@@ -35,7 +42,13 @@ export const peerReviewSchema = z.object({
 export type PeerReview = z.infer<typeof peerReviewSchema>;
 
 export const submitPeerReviewSchema = z.object({
-  scores: z.record(z.string(), z.number({ error: 'errors.peerScoreRequired' }).nonnegative()),
+  scores: z
+    .record(z.string(), z.number({ error: 'errors.peerScoreRequired' }).nonnegative())
+    .default({}),
+  /** Quick form: the group, 1-10. */
+  groupScore: z.number().optional(),
+  /** Quick form: the presenters this student could judge, 1-10 each. */
+  memberScores: z.record(z.string(), z.number()).optional(),
   comment: z.string().trim().max(2000).optional(),
 });
 export type SubmitPeerReviewRequest = z.infer<typeof submitPeerReviewSchema>;
@@ -118,5 +131,107 @@ export function summarisePeerReviews(reviews: readonly PeerReview[], rubric: Rub
     lowest: totals.length === 0 ? 0 : Math.min(...totals),
     highest: totals.length === 0 ? 0 : Math.max(...totals),
     byCriterion,
+  };
+}
+
+/** The quick form's scale: one to ten, whole numbers. */
+export const QUICK_SCORE_MIN = 1;
+export const QUICK_SCORE_MAX = 10;
+
+function onQuickScale(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= QUICK_SCORE_MIN &&
+    value <= QUICK_SCORE_MAX
+  );
+}
+
+/**
+ * Checks the short form: the group must be scored, a presenter may be left
+ * out (nobody should be made to score a member they did not see speak), and
+ * only members of the presenting group can be scored.
+ */
+export function validateQuickScores(
+  input: { groupScore?: number; memberScores?: Record<string, number> },
+  presenterUids: readonly string[],
+):
+  | { ok: true; groupScore: number; memberScores: Record<string, number> }
+  | { ok: false; messageKey: string } {
+  if (input.groupScore === undefined || Number.isNaN(input.groupScore)) {
+    return { ok: false, messageKey: 'errors.peerScoreRequired' };
+  }
+  if (!onQuickScale(input.groupScore)) {
+    return { ok: false, messageKey: 'errors.quickScoreOutOfRange' };
+  }
+  const memberScores: Record<string, number> = {};
+  for (const [uid, value] of Object.entries(input.memberScores ?? {})) {
+    if (!presenterUids.includes(uid)) {
+      return { ok: false, messageKey: 'errors.notAPresenter' };
+    }
+    if (!onQuickScale(value)) return { ok: false, messageKey: 'errors.quickScoreOutOfRange' };
+    memberScores[uid] = value;
+  }
+  return { ok: true, groupScore: input.groupScore, memberScores };
+}
+
+/**
+ * The mean once the most extreme scores are set aside: the top and bottom
+ * tenth, rounded down, so it starts trimming at ten scores. A few students
+ * marking at random - all ones for a rival, all tens for a friend - then move
+ * the figure the lecturer reads far less than they move the plain mean.
+ */
+export function trimmedMean(values: readonly number[], fraction = 0.1): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const cut = Math.floor(sorted.length * fraction);
+  const kept = sorted.slice(cut, sorted.length - cut);
+  return kept.reduce((sum, value) => sum + value, 0) / kept.length;
+}
+
+export interface QuickStats {
+  count: number;
+  mean: number;
+  median: number;
+  trimmedMean: number;
+  lowest: number;
+  highest: number;
+}
+
+function statsOf(values: readonly number[]): QuickStats {
+  return {
+    count: values.length,
+    mean: values.length === 0 ? 0 : values.reduce((sum, value) => sum + value, 0) / values.length,
+    median: median(values),
+    trimmedMean: trimmedMean(values),
+    lowest: values.length === 0 ? 0 : Math.min(...values),
+    highest: values.length === 0 ? 0 : Math.max(...values),
+  };
+}
+
+export interface QuickSummary {
+  group: QuickStats;
+  /** Per presenter, keyed by uid; a presenter nobody scored has count 0. */
+  members: Record<string, QuickStats>;
+}
+
+/** The class's short-form opinion: of the group, and of each presenter. */
+export function summariseQuickReviews(
+  reviews: readonly PeerReview[],
+  presenterUids: readonly string[],
+): QuickSummary {
+  const quick = reviews.filter((review) => review.mode === 'quick');
+  return {
+    group: statsOf(quick.map((review) => review.total)),
+    members: Object.fromEntries(
+      presenterUids.map((uid) => [
+        uid,
+        statsOf(
+          quick
+            .map((review) => review.memberScores?.[uid])
+            .filter((value): value is number => typeof value === 'number'),
+        ),
+      ]),
+    ),
   };
 }

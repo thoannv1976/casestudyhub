@@ -313,6 +313,13 @@ export const presentationSessionSchema = z.object({
   questionsOpen: z.boolean().default(false),
   /** The class may score the group while this is open. */
   peerReviewOpen: z.boolean().default(false),
+  /**
+   * How the class scores this presentation: the lecturer's rubric, or the
+   * short form a phone can fill in a minute (the group 1-10, each presenter
+   * 1-10). Chosen the first time scoring opens and never changed after, so
+   * every score of one presentation is of the same kind. Absent until then.
+   */
+  audienceScoring: z.enum(['rubric', 'quick']).optional(),
   startedAt: z.string().optional(),
   endedAt: z.string().optional(),
 });

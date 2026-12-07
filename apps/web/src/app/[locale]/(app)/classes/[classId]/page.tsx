@@ -4,6 +4,8 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import {
   choosableCases,
   classParticipation,
+  findSessionForAssignment,
+  listPeerReviews,
   findMembership,
   getCase,
   getPolicy,
@@ -21,6 +23,7 @@ import {
   volunteering,
 } from '@casestudyhub/core';
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
+import { summariseQuickReviews, trimmedMean } from '@casestudyhub/shared';
 import { Badge, Card, CardTitle } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
 import { CasePicker } from './case-picker';
@@ -151,6 +154,37 @@ export default async function StudentClassPage({
   // would be a quiet lie: the deliverables a group still owes come from the
   // version their assignment froze, while the weighting behind a published
   // mark is whatever that mark was computed under.
+  /**
+   * What the class gave the group, shown to the group once its mark is
+   * published (plan 06/12/2026, decision 4): the average only, never who gave
+   * what. Worked out here, on the server, so no single score reaches a page.
+   */
+  async function audienceOf(
+    assignmentId: string,
+    policy: Awaited<ReturnType<typeof policyOfAssignment>>,
+  ): Promise<{ group: string; outOf: number; count: number; own: string | null } | null> {
+    const session = await findSessionForAssignment(assignmentId);
+    if (!session) return null;
+    const reviews = await listPeerReviews(session.id);
+    if (reviews.length === 0) return null;
+    if (session.audienceScoring === 'quick') {
+      const summary = summariseQuickReviews(reviews, [user.uid]);
+      const own = summary.members[user.uid];
+      return {
+        group: summary.group.trimmedMean.toFixed(1),
+        outOf: 10,
+        count: summary.group.count,
+        own: own && own.count > 0 ? own.trimmedMean.toFixed(1) : null,
+      };
+    }
+    return {
+      group: trimmedMean(reviews.map((review) => review.total)).toFixed(1),
+      outOf: policy.rubric.criteria.reduce((sum, criterion) => sum + criterion.maxPoints, 0),
+      count: reviews.length,
+      own: null,
+    };
+  }
+
   const marks = await Promise.all(
     cards
       .filter((card) => card.grade !== null)
@@ -159,6 +193,7 @@ export default async function StudentClassPage({
         title: card.caseStudy?.title ?? card.assignment.caseStudyId,
         grade: card.grade,
         policy: await getPolicy(card.grade!.policyId, card.grade!.policyVersion),
+        audience: await audienceOf(card.assignment.id, card.policy),
       })),
   );
 
@@ -287,6 +322,21 @@ export default async function StudentClassPage({
               solo: Math.round(mark.policy.grading.individualWeight * 100),
             })}
           </p>
+          {mark.audience ? (
+            <div className="mt-3 space-y-1 text-sm" data-testid="audience-mean">
+              <p>
+                {tGrading('audienceGroup', {
+                  score: mark.audience.group,
+                  outOf: mark.audience.outOf,
+                  count: mark.audience.count,
+                })}
+              </p>
+              {mark.audience.own ? (
+                <p>{tGrading('audienceOwn', { score: mark.audience.own })}</p>
+              ) : null}
+              <p className="text-muted text-xs">{tGrading('audienceNote')}</p>
+            </div>
+          ) : null}
           <p className="text-muted mt-1 text-xs">
             {tGrading('policyVersion', { version: mark.grade?.policyVersion ?? '' })}
           </p>

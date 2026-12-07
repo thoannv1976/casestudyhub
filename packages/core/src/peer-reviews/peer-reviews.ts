@@ -3,13 +3,14 @@ import {
   COLLECTIONS,
   peerReviewSchema,
   validatePeerScores,
+  validateQuickScores,
   type PeerReview,
 } from '@casestudyhub/shared';
 import { getDb } from '../firebase/admin';
 import { policyOfAssignmentId } from '../policy/policy-store';
 import { AppError } from '../errors';
 import { getSession } from '../sessions/sessions';
-import { findMembership } from '../groups/groups';
+import { findMembership, listMembers } from '../groups/groups';
 import type { SessionUser } from '../auth/types';
 
 /**
@@ -41,7 +42,12 @@ export async function submitPeerReview(
   reviewer: SessionUser,
   sessionId: string,
   profile: ReviewerProfile,
-  input: { scores: Record<string, number>; comment?: string },
+  input: {
+    scores: Record<string, number>;
+    groupScore?: number;
+    memberScores?: Record<string, number>;
+    comment?: string;
+  },
 ): Promise<PeerReview> {
   const session = await getSession(sessionId);
   if (!session) throw new AppError('NOT_FOUND', 'errors.sessionNotFound');
@@ -54,11 +60,29 @@ export async function submitPeerReview(
   }
 
   const rubric = (await policyOfAssignmentId(session.assignmentId)).rubric;
-  const checked = validatePeerScores(input.scores, rubric);
-  if (!checked.ok) {
-    throw new AppError('VALIDATION_FAILED', checked.messageKey, {
-      details: checked.criterionId ? { criterionId: checked.criterionId } : undefined,
-    });
+  let scored: Pick<PeerReview, 'mode' | 'scores' | 'total' | 'memberScores'>;
+  if (session.audienceScoring === 'quick') {
+    // Who presented is read here, not taken from the form: a score for
+    // someone outside the group would be a score of nobody.
+    const presenterUids = (await listMembers(session.classId))
+      .filter((member) => member.groupId === session.groupId)
+      .map((member) => member.studentUid);
+    const quick = validateQuickScores(input, presenterUids);
+    if (!quick.ok) throw new AppError('VALIDATION_FAILED', quick.messageKey);
+    scored = {
+      mode: 'quick',
+      scores: {},
+      total: quick.groupScore,
+      memberScores: quick.memberScores,
+    };
+  } else {
+    const checked = validatePeerScores(input.scores, rubric);
+    if (!checked.ok) {
+      throw new AppError('VALIDATION_FAILED', checked.messageKey, {
+        details: checked.criterionId ? { criterionId: checked.criterionId } : undefined,
+      });
+    }
+    scored = { mode: 'rubric', scores: input.scores, total: checked.total };
   }
 
   const review: PeerReview = {
@@ -71,8 +95,7 @@ export async function submitPeerReview(
     reviewerName: profile.fullName,
     reviewerStudentId: profile.studentId,
     reviewerGroupId: membership?.groupId ?? null,
-    scores: input.scores,
-    total: checked.total,
+    ...scored,
     ...(input.comment ? { comment: input.comment } : {}),
     rubricId: rubric.id,
     rubricVersion: rubric.version,
@@ -82,7 +105,9 @@ export async function submitPeerReview(
   await getDb()
     .collection(COLLECTIONS.peerReviews)
     .doc(review.id)
-    .set({ ...review, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    // Replaced whole, not merged: a presenter left out on a second try must
+    // lose the score the first try gave them.
+    .set({ ...review, updatedAt: FieldValue.serverTimestamp() });
 
   return review;
 }

@@ -236,19 +236,34 @@ export async function setSessionStatus(
   });
 }
 
+/**
+ * Opens or closes one of the two windows the class writes through. Opening
+ * scoring for the first time fixes how the class scores this presentation
+ * (`mode`, the rubric unless said otherwise); later openings keep it, so one
+ * presentation never collects two kinds of score.
+ */
 export async function setWindow(
   sessionId: string,
   window: 'questions' | 'peerReview',
   open: boolean,
+  mode?: 'rubric' | 'quick',
 ): Promise<void> {
-  await requireSession(sessionId);
-  await getDb()
-    .collection(COLLECTIONS.presentationSessions)
-    .doc(sessionId)
-    .update({
-      [window === 'questions' ? 'questionsOpen' : 'peerReviewOpen']: open,
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+  const session = await requireSession(sessionId);
+  const patch: Record<string, unknown> = {
+    [window === 'questions' ? 'questionsOpen' : 'peerReviewOpen']: open,
+    updatedAt: FieldValue.serverTimestamp(),
+  };
+  if (window === 'peerReview' && open && !session.audienceScoring) {
+    // A session scored before the choice existed was scored on the rubric,
+    // and stays so: its scores must stay of one kind.
+    const earlier = await getDb()
+      .collection(COLLECTIONS.peerReviews)
+      .where('sessionId', '==', sessionId)
+      .limit(1)
+      .get();
+    patch.audienceScoring = earlier.empty ? (mode ?? 'rubric') : 'rubric';
+  }
+  await getDb().collection(COLLECTIONS.presentationSessions).doc(sessionId).update(patch);
 }
 
 /**
@@ -265,6 +280,15 @@ export const CLASS_VISIBLE_DELIVERABLE_ID = 'slides-pdf';
 export const CLASS_VISIBLE_DELIVERABLE_IDS: Record<string, string> = {
   case_study: CLASS_VISIBLE_DELIVERABLE_ID,
   group_project: 'project-pitch-deck',
+};
+
+/**
+ * The presentation video, by what is being presented. A link to YouTube, never
+ * a file of ours, so it opens no gap in `classMayViewSubmission`: the room
+ * shows it from the link the group handed in.
+ */
+export const CLASS_VISIBLE_VIDEO_IDS: Record<string, string> = {
+  case_study: 'presentation-video',
 };
 
 export async function classMayViewSubmission(submission: {

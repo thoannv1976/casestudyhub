@@ -223,4 +223,64 @@ await db
     slot: 1,
   });
 
+// The audience: a student of the second group, who asks and scores while the
+// first group presents (plan 06/12/2026, parts C and D).
+const audienceStudent = {
+  studentId: 'SVDRAW7',
+  email: 'student7@e2e.test',
+  password: 'student2026',
+  fullName: 'Draw Class Audience',
+};
+const drawAudience = await auth.createUser({
+  email: audienceStudent.email,
+  password: audienceStudent.password,
+  displayName: audienceStudent.fullName,
+});
+await auth.setCustomUserClaims(drawAudience.uid, { role: 'student', preferredLanguage: 'en' });
+await db.collection('users').doc(drawAudience.uid).set({
+  uid: drawAudience.uid,
+  studentId: audienceStudent.studentId,
+  fullName: audienceStudent.fullName,
+  email: audienceStudent.email,
+  globalRole: 'student',
+  preferredLanguage: 'en',
+  status: 'active',
+  createdAt: FieldValue.serverTimestamp(),
+  updatedAt: FieldValue.serverTimestamp(),
+});
+await db.collection('studentIdIndex').doc(audienceStudent.studentId).set({
+  uid: drawAudience.uid,
+  studentId: audienceStudent.studentId,
+  createdAt: FieldValue.serverTimestamp(),
+});
+await db
+  .collection('classEnrollments')
+  .doc(`${DRAW.classId}__${audienceStudent.studentId}`)
+  .set({
+    id: `${DRAW.classId}__${audienceStudent.studentId}`,
+    classId: DRAW.classId,
+    studentId: audienceStudent.studentId,
+    studentUid: drawAudience.uid,
+    fullName: audienceStudent.fullName,
+    email: audienceStudent.email,
+    status: 'active',
+    joinedVia: 'import',
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+  });
+await db
+  .collection('groupMembers')
+  .doc(`${DRAW.classId}__${drawAudience.uid}`)
+  .set({
+    id: `${DRAW.classId}__${drawAudience.uid}`,
+    groupId: 'E2E-DRAW-G2',
+    classId: DRAW.classId,
+    studentUid: drawAudience.uid,
+    studentId: audienceStudent.studentId,
+    fullName: audienceStudent.fullName,
+    roleIds: [],
+    isLeader: false,
+  });
+await db.collection('groups').doc('E2E-DRAW-G2').update({ memberCount: 1 });
+
 console.log(`Seeded draw-by-lot class ${DRAW.classCode}`);

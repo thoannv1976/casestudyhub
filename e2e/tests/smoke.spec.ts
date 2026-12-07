@@ -1104,7 +1104,7 @@ test('opening scoring reaches a student already in the room, with no reload', as
   const staffPage = await staff.newPage();
   await signIn(staffPage, ADMIN.email, ADMIN.password);
   await staffPage.goto(`/en${sessionUrl}`);
-  await staffPage.getByRole('button', { name: 'Open scoring' }).click();
+  await staffPage.getByRole('button', { name: 'Open rubric scoring' }).click();
   await expect(staffPage.getByRole('button', { name: 'Close scoring' })).toBeVisible();
   await staff.close();
 
@@ -1479,9 +1479,11 @@ test('the lecturer publishes, and the group sees the mark', async ({ page }) => 
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/classes\/.+/);
 
-  await expect(page.getByText('Your mark')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your mark' })).toBeVisible();
   // This student is the one who did not present, so they see 69, not 83.
   await expect(page.getByText('69', { exact: true })).toBeVisible();
+  // What the class gave the group, as an average only, once the mark is out.
+  await expect(page.getByTestId('audience-mean')).toContainText('The audience scored your group');
   await expect(page.getByText('Framework version 2026.1')).toBeVisible();
 });
 
@@ -2531,8 +2533,11 @@ test('an administrator points the platform at OpenAI without a deploy', async ({
   await expect(page.getByTestId('ai-status')).toContainText('OpenAI');
   await expect(page.getByTestId('ai-status')).toContainText('gpt-4.1-mini');
 
-  // Put the deployment back where the rest of the run expects it.
+  // Put the deployment back where the rest of the run expects it. Wait for the
+  // switch to land before saving the provider: the two requests used to race,
+  // and now and then the model was left on for the next test.
   await page.getByRole('button', { name: 'Turn the model off' }).click();
+  await expect(page.getByText('Not configured', { exact: true })).toBeVisible();
   const back = page.getByTestId('ai-provider');
   await back.getByLabel('Provider').selectOption('gemini');
   await back.getByLabel('Reason for this change').fill('Back to Gemini after the check.');
@@ -3161,4 +3166,100 @@ test('the lecturer sees the draw group has handed in everything required', async
   const manager = page.getByTestId('assignment-manager');
   await expect(manager).toContainText('1/1 groups have handed in every required item');
   await expect(manager).not.toContainText('Still missing');
+});
+
+const DRAW_AUDIENCE = { email: 'student7@e2e.test', password: 'student2026' };
+
+test('the lecturer draws the group by lot, redraws it with a reason, and starts it', async ({
+  page,
+}) => {
+  await signIn(page, ADMIN.email, ADMIN.password);
+  await page.goto('/en/teaching/E2E-DRAW-CLASS');
+
+  const panel = page.getByTestId('draw-panel');
+  await expect(panel).toContainText(
+    '1 groups have not presented yet; 1 of them have handed everything in.',
+  );
+  await panel.getByRole('radio', { name: '1 group' }).check();
+  await panel.getByRole('button', { name: 'Draw', exact: true }).click();
+  const result = page.getByTestId('draw-result');
+  await expect(result).toContainText('Draw Group 1');
+  await expect(result).toContainText('Shopee Vietnam');
+
+  // Sent back with a reason; nobody else is left, so the pick is withdrawn.
+  await result.getByRole('button', { name: 'Redraw' }).click();
+  await result.getByLabel('Reason for the redraw').fill('absent');
+  await result.getByRole('button', { name: 'Confirm the redraw' }).click();
+  await expect(panel).toContainText('went back to the waiting list');
+  await expect(panel).toContainText('Reason: absent');
+
+  // The next draw takes the group back from the waiting list.
+  await panel.getByRole('button', { name: 'Draw', exact: true }).click();
+  await expect(result).toContainText('Draw Group 1');
+  await result.getByRole('button', { name: 'Start the presentation' }).click();
+  await page.waitForURL(/\/sessions\//);
+
+  // The deck and the video are in the room for everybody.
+  const materials = page.getByTestId('presentation-materials');
+  await expect(materials.getByTestId('deck-link')).toHaveAttribute(
+    'href',
+    'https://docs.google.com/presentation/d/e2e/edit',
+  );
+  await expect(materials.getByTestId('video-player')).toHaveAttribute(
+    'src',
+    'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+  );
+  // Who still owes a question, by name.
+  const askers = page.getByTestId('room-askers');
+  await expect(askers).toContainText('0/1 students have asked a question.');
+  await expect(askers).toContainText('SVDRAW7');
+
+  await page.getByRole('button', { name: 'Open quick scoring (1–10)' }).click();
+  await expect(page.getByRole('button', { name: 'Close scoring' })).toBeVisible();
+});
+
+test('a student in the audience is reminded to ask and scores the group in a minute', async ({
+  page,
+}) => {
+  await signIn(page, DRAW_AUDIENCE.email, DRAW_AUDIENCE.password);
+  await page.goto('/en/classes/E2E-DRAW-CLASS');
+  await page.locator('a[href*="/sessions/"]').first().click();
+  await page.waitForURL(/\/sessions\//);
+
+  await expect(page.getByTestId('ask-reminder')).toBeVisible();
+  await expect(page.getByTestId('video-player')).toBeVisible();
+
+  const form = page.getByTestId('quick-review');
+  await form
+    .getByRole('group', { name: 'The whole group' })
+    .getByText('8', { exact: true })
+    .click();
+  await form
+    .getByRole('group', { name: 'Draw Class Student' })
+    .getByText('9', { exact: true })
+    .click();
+  await form.getByRole('button', { name: 'Send score' }).click();
+  await expect(page.getByTestId('alert-success')).toContainText('Recorded: the group 8/10.');
+});
+
+test('the lecturer reads the audience scores beside the mark, per presenter', async ({ page }) => {
+  await signIn(page, ADMIN.email, ADMIN.password);
+  await page.goto('/en/teaching/E2E-DRAW-CLASS');
+  await expect(page.getByTestId('draw-progress')).toContainText('Presented (1)');
+
+  await page.getByTestId('draw-progress').getByRole('link', { name: 'Draw Group 1' }).click();
+  await page.waitForURL(/\/sessions\//);
+  const summary = page.getByTestId('quick-summary');
+  await expect(summary).toContainText('1 scores · mean 8.0/10');
+  await expect(summary).toContainText('Draw Class Student');
+  await expect(summary).toContainText('9.0/10 (1 scores)');
+
+  await page.goto('/en/teaching/E2E-DRAW-CLASS');
+  await page.getByRole('link', { name: 'Mark', exact: true }).first().click();
+  await expect(page.getByTestId('grade-quick-summary')).toContainText(
+    'Quick audience scores: 1, 8.0/10',
+  );
+  await expect(page.getByTestId('grade-quick-summary')).toContainText(
+    'Draw Class Student: 9.0/10 (1 scores)',
+  );
 });

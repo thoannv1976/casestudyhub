@@ -911,6 +911,21 @@ describe('tutor conversations', () => {
   });
 });
 
+describe('the record of presentation draws', () => {
+  it('is closed to every client: the lot is drawn and read on the server', async () => {
+    for (const db of [student(), lecturer(), admin(), anonymous()]) {
+      await assertFails(getDoc(doc(db, 'presentationDraws', 'D1')));
+      await assertFails(getDocs(collection(db, 'presentationDraws')));
+      await assertFails(
+        setDoc(doc(db, 'presentationDraws', 'D1'), {
+          classId: 'C1',
+          picks: [{ assignmentId: 'A1', groupId: 'G1' }],
+        }),
+      );
+    }
+  });
+});
+
 describe('the Moodle connection collections', () => {
   const COLLECTIONS_LTI = [
     'ltiUsers',

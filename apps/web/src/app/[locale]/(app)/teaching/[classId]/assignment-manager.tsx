@@ -46,6 +46,7 @@ export function AssignmentManager({
   submissionsByAssignment,
   progressByAssignment,
   deliverableKeys,
+  presentedAt = {},
 }: {
   classId: string;
   groups: Group[];
@@ -58,6 +59,8 @@ export function AssignmentManager({
   progressByAssignment: Record<string, AssignmentProgress>;
   /** Message key of each deliverable, by `policyId@@version` then deliverable id. */
   deliverableKeys: Record<string, Record<string, string>>;
+  /** When each drawn group started presenting, by assignment id. */
+  presentedAt?: Record<string, string>;
 }) {
   const t = useTranslations('assignments');
   const format = useFormatter();
@@ -306,6 +309,10 @@ export function AssignmentManager({
                       <td className="px-4 py-3">
                         {assignment.presentationDate ? (
                           format.dateTime(new Date(assignment.presentationDate), WHEN)
+                        ) : presentedAt[assignment.id] ? (
+                          t('presentedOn', {
+                            when: format.dateTime(new Date(presentedAt[assignment.id]!), WHEN),
+                          })
                         ) : (
                           <span className="text-muted">{t('notDrawnYet')}</span>
                         )}

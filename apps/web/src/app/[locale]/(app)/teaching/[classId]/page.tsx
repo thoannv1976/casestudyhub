@@ -29,6 +29,7 @@ import {
   listAllClasses,
   listPolicies,
   policyOfClass,
+  drawState,
 } from '@casestudyhub/core';
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
 import { Badge, Card, CardTitle } from '@/components/ui/card';
@@ -46,6 +47,7 @@ import { MoodlePanel } from './moodle-panel';
 import { GroupTools } from './group-tools';
 import { CloneClassForm } from './clone-class-form';
 import { ClassDeadlinePanel } from './class-deadline-panel';
+import { DrawPanel } from './draw-panel';
 
 export const dynamic = 'force-dynamic';
 
@@ -179,6 +181,19 @@ export default async function ClassDetailPage({
   const moodle = isLtiEnabled() ? await ltiLinksOfClass(classId) : null;
   const tLti = await getTranslations('lti');
 
+  // Who has presented, who waits, and what was drawn last.
+  const draws = await drawState(classId);
+  const tDraw = await getTranslations('draw');
+  const caseTitles = Object.fromEntries(
+    assignments.map((assignment) => [
+      assignment.id,
+      cases.find((study) => study.id === assignment.caseStudyId)?.title ?? '',
+    ]),
+  );
+  const presentedAt = Object.fromEntries(
+    draws.presented.map((row) => [row.assignmentId, row.startedAt ?? '']),
+  );
+
   const joined = roster.filter((row) => row.studentUid && row.status === 'active').length;
   const expected = roster.filter((row) => row.status !== 'removed').length;
 
@@ -278,6 +293,21 @@ export default async function ClassDetailPage({
           <GroupManager classId={classId} groups={groups} members={members} roster={roster} />
         </div>
       </Card>
+
+      {assignments.length > 0 ? (
+        <Card>
+          <CardTitle>{tDraw('title')}</CardTitle>
+          <p className="text-muted mt-2 text-sm">{tDraw('hint')}</p>
+          <div className="mt-4">
+            <DrawPanel
+              classId={classId}
+              state={draws}
+              groupNames={Object.fromEntries(groups.map((group) => [group.id, group.groupName]))}
+              caseTitles={caseTitles}
+            />
+          </div>
+        </Card>
+      ) : null}
 
       <Card>
         <CardTitle>{tSession('boardTitle')}</CardTitle>
@@ -389,6 +419,7 @@ export default async function ClassDetailPage({
             assignments={assignments}
             submissionsByAssignment={submissionsByAssignment}
             progressByAssignment={progressByAssignment}
+            presentedAt={presentedAt}
             deliverableKeys={Object.fromEntries(
               frameworks.map((policy) => [
                 `${policy.id}@@${policy.version}`,

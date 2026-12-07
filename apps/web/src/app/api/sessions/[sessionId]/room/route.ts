@@ -7,6 +7,7 @@ import {
   getOwnPeerReview,
   getSession,
   listSessionQuestions,
+  sessionAskers,
   votesOf,
 } from '@casestudyhub/core';
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
@@ -89,6 +90,9 @@ export async function GET(
       myVotes,
       ownReview,
       isPresenter: membership?.groupId === session.groupId,
+      // Who has not asked yet, by name, for the staff only: the lecturer
+      // reads it out while the room is still there to ask.
+      askers: isStaff ? await sessionAskers(sessionId) : null,
     });
   } catch (error) {
     return respondWithError(error);

@@ -364,7 +364,16 @@
     "importCaseNotFound": "No case with this code in the class's case set",
     "linkNotYoutube": "That is not a link to a YouTube video. Paste a link like https://www.youtube.com/watch?v=… or https://youtu.be/…",
     "deadlineInPast": "Choose a deadline in the future.",
-    "policyLockedByAssignments": "Cases have already been set for this class, so its framework can no longer change."
+    "policyLockedByAssignments": "Cases have already been set for this class, so its framework can no longer change.",
+    "drawPoolEmpty": "No group is left to draw: every group has presented, or none has handed everything in (tick \"Include groups that have not handed everything in\" to draw them anyway).",
+    "drawNotCurrent": "Only the latest draw can be redrawn.",
+    "drawPickNotFound": "That group is not in this draw.",
+    "drawAlreadyStarted": "That group has started presenting and cannot be redrawn.",
+    "drawChanged": "Someone else just changed this draw. Reload the page and try again.",
+    "redrawReasonRequired": "Give a reason for the redraw (for example: the group is absent).",
+    "redrawReasonTooLong": "The reason can be at most 300 characters.",
+    "quickScoreOutOfRange": "A score must be a whole number from 1 to 10.",
+    "notAPresenter": "Only members of the presenting group can be scored."
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -752,7 +761,8 @@
     "completeCount": "{complete}/{total} groups have handed in every required item",
     "notSetGroups": "{count} groups have no case set",
     "deadlineStays": "The class-wide deadline stays as it is; it does not follow this date.",
-    "rescheduledKeepDeadline": "Presentation date changed. The class-wide deadline stays as it was."
+    "rescheduledKeepDeadline": "Presentation date changed. The class-wide deadline stays as it was.",
+    "presentedOn": "Presented {when}"
   },
   "workspace": {
     "title": "Your group's work",
@@ -821,7 +831,21 @@
     "closePeerReview": "Close scoring",
     "mark": "Mark",
     "classReport": "Class report",
-    "liveQaLink": "Ask your question on ClassInteract"
+    "liveQaLink": "Ask your question on ClassInteract",
+    "deckTitle": "Presentation",
+    "openDeck": "Open the presentation ({host})",
+    "downloadDeck": "Download {name}",
+    "pptxHint": "Browsers cannot show a PowerPoint file in the page: download it, or ask the group to also hand in a PDF or a Google Slides/Canva link.",
+    "videoTitle": "Presentation video",
+    "openVideo": "Open the video on YouTube",
+    "nextTitle": "Next group",
+    "questionBoardLink": "Who has not asked · AI groups the questions into themes →",
+    "askReminder": "You have not asked this group a question yet. Everyone asks one, under Questions below.",
+    "askersTitle": "Who has not asked yet",
+    "askersCount": "{asked}/{expected} students have asked a question.",
+    "everyoneAsked": "Everyone in the class has asked a question.",
+    "openQuickReview": "Open quick scoring (1–10)",
+    "openRubricReview": "Open rubric scoring"
   },
   "questions": {
     "title": "Question wall",
@@ -881,7 +905,15 @@
     "summaryTitle": "What the class gave",
     "noScores": "Nobody has scored this group yet.",
     "overall": "{count} scores · mean {mean} · median {median} · from {lowest} to {highest}",
-    "range": "from {lowest} to {highest}"
+    "range": "from {lowest} to {highest}",
+    "quickHint": "Score the group from 1 to 10, and each presenter you can judge (you may skip any).",
+    "quickGroup": "The whole group",
+    "quickSkip": "Skip",
+    "quickSaved": "Recorded: the group {score}/10.",
+    "quickOverall": "{count} scores · mean {mean}/10 · {trimmed}/10 without outliers · median {median} · from {lowest} to {highest}",
+    "quickMember": "{trimmed}/10 ({count} scores)",
+    "quickMemberNone": "not scored yet",
+    "trimmedHint": "\"Without outliers\": the top and bottom 10% of scores are set aside (from 10 scores up), so a few careless scores do not pull the result."
   },
   "grading": {
     "title": "Marking",
@@ -940,7 +972,12 @@
     "bonusEarned": "The group earned {earned}; the cap brings it to {capped}.",
     "projectTitle": "Mark the class group project",
     "projectSubtitle": "The class group project, marked with its own rubric — not the case study presentation one.",
-    "handedInTitle": "What the group handed in"
+    "handedInTitle": "What the group handed in",
+    "evidenceQuickScores": "Quick audience scores: {count}, {trimmed}/10 without outliers (mean {mean}, median {median}).",
+    "evidenceQuickMember": "{name}: {trimmed}/10 ({count} scores)",
+    "audienceGroup": "The audience scored your group {score}/{outOf} ({count} scores).",
+    "audienceOwn": "The audience scored your part {score}/10.",
+    "audienceNote": "Audience scores are averages with outliers set aside, for reference only; they are not added to your mark."
   },
   "ai": {
     "title": "What the model read",
@@ -1409,7 +1446,9 @@
     "answeredAloud": "Answered aloud",
     "answeredByModel": "Answered by {model}",
     "answeredByStudent": "Answered by {name}",
-    "notInSources": "not in the group's documents"
+    "notInSources": "not in the group's documents",
+    "backToRoom": "Back to the presentation room",
+    "aiCaseOnly": "The group handed in only a link to its presentation, so the AI suggests answers from the case materials alone. For the AI to read the group's work, the group must also hand in a PDF or PPTX file."
   },
   "lti": {
     "launchTitle": "Opening from Moodle",
@@ -1508,7 +1547,8 @@
     "csvFinalSource": "Settled from (group/ai/lecturer)",
     "csvFeaturedAnswer": "Good answer",
     "liveQaUrl": "In-class Q&A link",
-    "liveQaUrlHint": "For example the session on ClassInteract. Students see a button to it in the presentation room. Leave empty to remove."
+    "liveQaUrlHint": "For example the session on ClassInteract. Students see a button to it in the presentation room. Leave empty to remove.",
+    "boardLink": "Who has not asked · AI themes →"
   },
   "participation": {
     "title": "Participation & attendance",
@@ -1639,5 +1679,38 @@
     "resultMoved": "Deadline changed for {count} groups.",
     "resultUnchanged": "{count} groups were already set and stay as they were.",
     "resultWithoutCase": "{count} groups have not chosen a case"
+  },
+  "draw": {
+    "title": "Draw the presenting groups",
+    "hint": "Draws one or two groups at random from those that have not presented. The lot is drawn on the server and recorded, so nobody can steer it.",
+    "waitingCount": "{waiting} groups have not presented yet; {complete} of them have handed everything in.",
+    "howMany": "How many groups to draw",
+    "groups": "{count, plural, one {# group} other {# groups}}",
+    "includeIncomplete": "Include groups that have not handed everything in",
+    "drawButton": "Draw",
+    "fairness": "Every draw records the time, who drew and the result in the audit log.",
+    "drawnAt": "Drawn at {when}, from {pool} groups",
+    "nothingLeft": "No group is left in this draw.",
+    "order": "Presenting {number, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+    "started": "Started",
+    "openRoom": "Open the presentation room",
+    "start": "Start the presentation",
+    "redraw": "Redraw",
+    "reason": "Reason for the redraw",
+    "reasonPlaceholder": "For example: the group is absent",
+    "redrawConfirm": "Confirm the redraw",
+    "fewerThanAsked": "Fewer groups were drawn than asked for: not enough groups were left.",
+    "fullscreen": "Show full screen",
+    "redrawsTitle": "Redrawn",
+    "redrawLine": "{from} → {to}. Reason: {reason}",
+    "withdrawLine": "{from} went back to the waiting list; no other group was left to draw. Reason: {reason}",
+    "presentedTitle": "Presented ({count})",
+    "waitingTitle": "Waiting ({count})",
+    "noneYet": "No group has presented yet.",
+    "allPresented": "Every group has presented.",
+    "complete": "All handed in",
+    "incomplete": "{count} missing",
+    "nextUp": "Next in this draw: {name}.",
+    "startNext": "Start the next group"
   }
 }

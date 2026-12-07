@@ -73,7 +73,12 @@ export async function POST(
       caller,
       sessionId,
       { fullName: profile.fullName, studentId: profile.studentId },
-      { scores: input.scores, comment: input.comment },
+      {
+        scores: input.scores,
+        groupScore: input.groupScore,
+        memberScores: input.memberScores,
+        comment: input.comment,
+      },
     );
 
     return NextResponse.json({ review }, { status: 201 });

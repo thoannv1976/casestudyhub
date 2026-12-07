@@ -176,6 +176,14 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ----- drawing the presenting groups ------------------------------------
+    // The lot is drawn on the server, and only there: a draw a client could
+    // write is a draw a client could choose. Read through the server too, by
+    // the staff of the class.
+    match /presentationDraws/{drawId} {
+      allow read, write: if false;
+    }
+
     // ----- the question wall -----------------------------------------------
     // Questions carry the asker's name and student id, and a student may ask
     // anonymously. Direct client reads would defeat that: anonymity is applied

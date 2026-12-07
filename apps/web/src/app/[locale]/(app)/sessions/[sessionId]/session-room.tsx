@@ -12,7 +12,9 @@ import {
   type PresentationPolicy,
   type PresentationSession,
 } from '@casestudyhub/shared';
+import type { SessionAskers } from '@casestudyhub/core';
 import { Badge, Card, CardTitle } from '@/components/ui/card';
+import { Link } from '@/i18n/navigation';
 import { PeerReviewForm } from './peer-review';
 import { QuestionWall } from './question-wall';
 import { SessionTimer } from './session-timer';
@@ -37,6 +39,8 @@ export interface RoomState {
   myVotes: string[];
   ownReview: PeerReview | null;
   isPresenter: boolean;
+  /** Staff only: who in the class has asked, and who has not. */
+  askers?: SessionAskers | null;
 }
 
 export function SessionRoom({
@@ -50,8 +54,11 @@ export function SessionRoom({
   title,
   subtitle,
   liveQaUrl = null,
+  presenters = [],
 }: {
   sessionId: string;
+  /** The presenting group, so the short scoring form can name each member. */
+  presenters?: { uid: string; fullName: string }[];
   /** The class asks its questions in ClassInteract during class, when set. */
   liveQaUrl?: string | null;
   /** The framework this session runs under, frozen when the case was set. */
@@ -85,6 +92,7 @@ export function SessionRoom({
       myVotes: body.myVotes ?? [],
       ownReview: body.ownReview ?? null,
       isPresenter: body.isPresenter ?? false,
+      askers: body.askers ?? null,
     });
   }, [sessionId]);
 
@@ -94,6 +102,14 @@ export function SessionRoom({
   }, [refresh]);
 
   const { session, isPresenter } = room;
+  const questionsOpen = questionWindowOpen(session, afterClassQa, now);
+  // The nudge on a student's phone: every student but the presenters owes
+  // the group one question.
+  const owesQuestion =
+    isStudent &&
+    !isPresenter &&
+    questionsOpen &&
+    !room.questions.some((question) => question.askedByUid === ownUid);
 
   return (
     <div className="space-y-8">
@@ -118,6 +134,44 @@ export function SessionRoom({
         </a>
       ) : null}
 
+      {owesQuestion ? (
+        <div
+          role="status"
+          data-testid="ask-reminder"
+          className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm font-medium text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
+        >
+          {t('askReminder')}
+        </div>
+      ) : null}
+
+      {isStaff && room.askers ? (
+        <Card>
+          <CardTitle>{t('askersTitle')}</CardTitle>
+          <div className="mt-3 space-y-2 text-sm" data-testid="room-askers">
+            <p>{t('askersCount', { asked: room.askers.asked, expected: room.askers.expected })}</p>
+            {room.askers.missing > 0 ? (
+              <ul className="flex flex-wrap gap-2">
+                {room.askers.rows
+                  .filter((row) => !row.asked)
+                  .map((row) => (
+                    <li key={row.studentUid} className="surface-card rounded-full px-3 py-1">
+                      <span className="font-mono text-xs">{row.studentId}</span> {row.fullName}
+                    </li>
+                  ))}
+              </ul>
+            ) : (
+              <p className="text-muted">{t('everyoneAsked')}</p>
+            )}
+            <Link
+              href={`/teaching/${session.classId}/questions/${sessionId}`}
+              className="text-brand-600 dark:text-brand-300 font-medium underline"
+            >
+              {t('questionBoardLink')}
+            </Link>
+          </div>
+        </Card>
+      ) : null}
+
       <Card>
         <CardTitle>{t('timerTitle')}</CardTitle>
         <div className="mt-4">
@@ -137,6 +191,8 @@ export function SessionRoom({
             <PeerReviewForm
               sessionId={sessionId}
               rubric={policy.rubric}
+              mode={session.audienceScoring ?? 'rubric'}
+              presenters={presenters}
               own={room.ownReview}
               open={session.peerReviewOpen}
               onChanged={refresh}
@@ -157,7 +213,7 @@ export function SessionRoom({
             isStaff={isStaff}
             isPresenter={isPresenter}
             canAsk={isStudent && !isPresenter}
-            questionsOpen={questionWindowOpen(session, afterClassQa, now)}
+            questionsOpen={questionsOpen}
             questionsCloseAt={questionsCloseAt(session, afterClassQa)}
             answersDueAt={answersDueAt(session, afterClassQa)}
             afterSession={session.status === 'completed'}

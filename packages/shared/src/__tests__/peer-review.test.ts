@@ -25,6 +25,7 @@ function review(scores: Record<string, number>, overrides: Partial<PeerReview> =
     reviewerName: 'Reviewer',
     reviewerStudentId: 'SV001',
     reviewerGroupId: 'G2',
+    mode: 'rubric',
     scores,
     total,
     rubricId: rubric.id,

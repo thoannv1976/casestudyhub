@@ -364,7 +364,16 @@
     "importCaseNotFound": "Không có case với mã này trong bộ case của lớp",
     "linkNotYoutube": "Đây không phải link tới một video YouTube. Hãy dán link dạng https://www.youtube.com/watch?v=… hoặc https://youtu.be/…",
     "deadlineInPast": "Hãy chọn hạn nộp trong tương lai.",
-    "policyLockedByAssignments": "Lớp đã có case được giao nên không đổi khung đánh giá được nữa."
+    "policyLockedByAssignments": "Lớp đã có case được giao nên không đổi khung đánh giá được nữa.",
+    "drawPoolEmpty": "Không còn nhóm nào để bốc: mọi nhóm đã trình bày, hoặc chưa nhóm nào nộp đủ bài (tích \"Bốc cả nhóm chưa nộp đủ\" nếu muốn).",
+    "drawNotCurrent": "Chỉ bốc lại được trong lần bốc thăm gần nhất.",
+    "drawPickNotFound": "Nhóm này không có trong lần bốc thăm.",
+    "drawAlreadyStarted": "Nhóm này đã bắt đầu trình bày, không bốc lại được.",
+    "drawChanged": "Kết quả bốc thăm vừa được người khác thay đổi. Tải lại trang rồi thử lại.",
+    "redrawReasonRequired": "Hãy ghi lý do bốc lại (ví dụ: nhóm vắng).",
+    "redrawReasonTooLong": "Lý do tối đa 300 ký tự.",
+    "quickScoreOutOfRange": "Điểm phải là số nguyên từ 1 đến 10.",
+    "notAPresenter": "Chỉ chấm được thành viên của nhóm đang trình bày."
   },
   "auth": {
     "signInTitle": "Đăng nhập",
@@ -752,7 +761,8 @@
     "completeCount": "{complete}/{total} nhóm đã nộp đủ mục bắt buộc",
     "notSetGroups": "{count} nhóm chưa được giao case",
     "deadlineStays": "Hạn nộp chung của lớp giữ nguyên, không dời theo ngày này.",
-    "rescheduledKeepDeadline": "Đã đổi ngày thuyết trình. Hạn nộp chung của lớp giữ nguyên."
+    "rescheduledKeepDeadline": "Đã đổi ngày thuyết trình. Hạn nộp chung của lớp giữ nguyên.",
+    "presentedOn": "Đã trình bày {when}"
   },
   "workspace": {
     "title": "Bài làm của nhóm",
@@ -821,7 +831,21 @@
     "closePeerReview": "Đóng chấm điểm",
     "mark": "Chấm điểm",
     "classReport": "Báo cáo lớp",
-    "liveQaLink": "Đặt câu hỏi trên ClassInteract"
+    "liveQaLink": "Đặt câu hỏi trên ClassInteract",
+    "deckTitle": "Bài thuyết trình",
+    "openDeck": "Mở bài thuyết trình ({host})",
+    "downloadDeck": "Tải về {name}",
+    "pptxHint": "Trình duyệt không mở được file PowerPoint ngay trong trang: hãy tải về, hoặc nhắc nhóm nộp thêm bản PDF hay link Google Slides/Canva.",
+    "videoTitle": "Video thuyết trình",
+    "openVideo": "Mở video trên YouTube",
+    "nextTitle": "Nhóm tiếp theo",
+    "questionBoardLink": "Ai chưa hỏi · AI xếp câu hỏi theo chủ đề →",
+    "askReminder": "Bạn chưa đặt câu hỏi cho nhóm này. Mỗi bạn đặt 1 câu ở phần Câu hỏi bên dưới.",
+    "askersTitle": "Ai chưa đặt câu hỏi",
+    "askersCount": "{asked}/{expected} sinh viên đã đặt câu hỏi.",
+    "everyoneAsked": "Cả lớp đã đặt câu hỏi.",
+    "openQuickReview": "Mở chấm nhanh (1–10)",
+    "openRubricReview": "Mở chấm theo rubric"
   },
   "questions": {
     "title": "Tường câu hỏi",
@@ -881,7 +905,15 @@
     "summaryTitle": "Cả lớp đã chấm",
     "noScores": "Chưa có ai chấm nhóm này.",
     "overall": "{count} lượt chấm · trung bình {mean} · trung vị {median} · từ {lowest} đến {highest}",
-    "range": "từ {lowest} đến {highest}"
+    "range": "từ {lowest} đến {highest}",
+    "quickHint": "Chấm nhóm từ 1 đến 10, và từng bạn đã trình bày nếu bạn đánh giá được (bỏ qua được).",
+    "quickGroup": "Cả nhóm",
+    "quickSkip": "Bỏ qua",
+    "quickSaved": "Đã ghi nhận: nhóm {score}/10.",
+    "quickOverall": "{count} lượt chấm · trung bình {mean}/10 · bỏ điểm lệch còn {trimmed}/10 · trung vị {median} · từ {lowest} đến {highest}",
+    "quickMember": "{trimmed}/10 ({count} lượt)",
+    "quickMemberNone": "chưa ai chấm",
+    "trimmedHint": "\"Bỏ điểm lệch\": bỏ 10% điểm cao nhất và 10% thấp nhất (khi có từ 10 lượt chấm) để vài người chấm bừa không kéo lệch kết quả."
   },
   "grading": {
     "title": "Chấm điểm",
@@ -940,7 +972,12 @@
     "bonusEarned": "Nhóm kiếm được {earned} điểm, chặn trần còn {capped}.",
     "projectTitle": "Chấm bài tập lớn",
     "projectSubtitle": "Bài tập lớn của cả lớp, chấm bằng rubric riêng của nó — không phải rubric thuyết trình case study.",
-    "handedInTitle": "Nhóm đã nộp gì"
+    "handedInTitle": "Nhóm đã nộp gì",
+    "evidenceQuickScores": "Khán giả chấm nhanh: {count} lượt, {trimmed}/10 sau khi bỏ điểm lệch (trung bình {mean}, trung vị {median}).",
+    "evidenceQuickMember": "{name}: {trimmed}/10 ({count} lượt)",
+    "audienceGroup": "Khán giả chấm nhóm bạn: {score}/{outOf} ({count} lượt chấm).",
+    "audienceOwn": "Khán giả chấm phần trình bày của bạn: {score}/10.",
+    "audienceNote": "Điểm khán giả là điểm trung bình, đã bỏ điểm quá lệch, chỉ để tham khảo; không cộng vào điểm của bạn."
   },
   "ai": {
     "title": "Mô hình đã đọc được gì",
@@ -1409,7 +1446,9 @@
     "answeredAloud": "Đã trả lời trực tiếp",
     "answeredByModel": "Trả lời bởi {model}",
     "answeredByStudent": "Trả lời bởi {name}",
-    "notInSources": "tài liệu của nhóm không nói điều này"
+    "notInSources": "tài liệu của nhóm không nói điều này",
+    "backToRoom": "Về phòng thuyết trình",
+    "aiCaseOnly": "Nhóm chỉ nộp link bài thuyết trình, nên AI chỉ dựa vào tài liệu case khi gợi ý trả lời. Muốn AI đọc bài của nhóm, nhóm cần nộp thêm file PDF hoặc PPTX."
   },
   "lti": {
     "launchTitle": "Mở từ Moodle",
@@ -1508,7 +1547,8 @@
     "csvFinalSource": "Chốt từ (group/ai/lecturer)",
     "csvFeaturedAnswer": "Câu trả lời tốt",
     "liveQaUrl": "Đường dẫn hỏi–đáp trên lớp",
-    "liveQaUrlHint": "Ví dụ buổi học trên ClassInteract. Sinh viên thấy nút mở đường dẫn này trong phòng thuyết trình. Để trống để bỏ."
+    "liveQaUrlHint": "Ví dụ buổi học trên ClassInteract. Sinh viên thấy nút mở đường dẫn này trong phòng thuyết trình. Để trống để bỏ.",
+    "boardLink": "Ai chưa hỏi · AI xếp chủ đề →"
   },
   "participation": {
     "title": "Tham gia & chuyên cần",
@@ -1639,5 +1679,38 @@
     "resultMoved": "Đã đổi hạn nộp của {count} nhóm.",
     "resultUnchanged": "{count} nhóm đã được giao từ trước, giữ nguyên.",
     "resultWithoutCase": "{count} nhóm chưa chọn case"
+  },
+  "draw": {
+    "title": "Bốc thăm nhóm trình bày",
+    "hint": "Bốc ngẫu nhiên 1–2 nhóm trong các nhóm chưa trình bày. Kết quả bốc ở máy chủ và được ghi lại, nên không ai can thiệp được.",
+    "waitingCount": "Còn {waiting} nhóm chưa trình bày, trong đó {complete} nhóm đã nộp đủ bài.",
+    "howMany": "Số nhóm cần bốc",
+    "groups": "{count} nhóm",
+    "includeIncomplete": "Bốc cả nhóm chưa nộp đủ",
+    "drawButton": "Bốc thăm",
+    "fairness": "Mỗi lần bốc ghi lại ngày giờ, người bốc và kết quả vào sổ kiểm toán.",
+    "drawnAt": "Bốc lúc {when}, trong {pool} nhóm",
+    "nothingLeft": "Không còn nhóm nào trong lần bốc này.",
+    "order": "Nhóm trình bày thứ {number}",
+    "started": "Đã bắt đầu",
+    "openRoom": "Mở phòng thuyết trình",
+    "start": "Bắt đầu trình bày",
+    "redraw": "Bốc lại",
+    "reason": "Lý do bốc lại",
+    "reasonPlaceholder": "Ví dụ: nhóm vắng",
+    "redrawConfirm": "Xác nhận bốc lại",
+    "fewerThanAsked": "Bốc được ít nhóm hơn số đã chọn vì không còn đủ nhóm.",
+    "fullscreen": "Chiếu toàn màn hình",
+    "redrawsTitle": "Đã bốc lại",
+    "redrawLine": "{from} → {to}. Lý do: {reason}",
+    "withdrawLine": "{from} quay về danh sách chờ, không còn nhóm khác để bốc. Lý do: {reason}",
+    "presentedTitle": "Đã trình bày ({count})",
+    "waitingTitle": "Còn chờ ({count})",
+    "noneYet": "Chưa nhóm nào trình bày.",
+    "allPresented": "Mọi nhóm đã trình bày.",
+    "complete": "Đã nộp đủ",
+    "incomplete": "Thiếu {count} mục",
+    "nextUp": "Nhóm tiếp theo trong lần bốc thăm: {name}.",
+    "startNext": "Bắt đầu nhóm tiếp theo"
   }
 }

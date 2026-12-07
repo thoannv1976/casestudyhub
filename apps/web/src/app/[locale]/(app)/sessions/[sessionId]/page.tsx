@@ -3,6 +3,10 @@ import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import {
   CLASS_VISIBLE_DELIVERABLE_IDS,
+  CLASS_VISIBLE_VIDEO_IDS,
+  listDraws,
+  listSessions,
+  sessionAskers,
   assertCanViewClass,
   currentVersions,
   findMembership,
@@ -24,11 +28,31 @@ import {
   votesOf,
   qaPolicyOfClass,
 } from '@casestudyhub/core';
-import { redactForViewer, roleKeyOf, summarisePeerReviews } from '@casestudyhub/shared';
+import {
+  redactForViewer,
+  roleKeyOf,
+  summarisePeerReviews,
+  summariseQuickReviews,
+  type Submission,
+} from '@casestudyhub/shared';
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
 import { Badge, Card, CardTitle } from '@/components/ui/card';
 import { Alert } from '@/components/ui/form';
+import { Link } from '@/i18n/navigation';
 import { SessionRoom } from './session-room';
+import { PresentationMaterials, type MaterialView } from './presentation-materials';
+import { NextGroup } from './next-group';
+
+function materialOf(submission: Submission | undefined): MaterialView | null {
+  if (!submission) return null;
+  return {
+    id: submission.id,
+    fileName: submission.fileName,
+    versionNumber: submission.versionNumber,
+    contentType: submission.contentType ?? null,
+    externalUrl: submission.externalUrl ?? null,
+  };
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -117,12 +141,45 @@ export default async function SessionPage({
   const slides = submissions.find(
     (submission) => submission.deliverableId === CLASS_VISIBLE_DELIVERABLE_IDS[session.kind],
   );
+  const video = submissions.find(
+    (submission) => submission.deliverableId === CLASS_VISIBLE_VIDEO_IDS[session.kind],
+  );
+
+  // Drawn by lot with a second group behind this one: the lecturer starts it
+  // from here once this room is done.
+  let nextGroup: { assignmentId: string; groupName: string } | null = null;
+  if (isStaff) {
+    const [draws, classSessions] = await Promise.all([
+      listDraws(session.classId),
+      listSessions(session.classId),
+    ]);
+    const picks = draws[0]?.picks ?? [];
+    const here = picks.findIndex((pick) => pick.assignmentId === session.assignmentId);
+    const started = new Set(classSessions.map((row) => row.assignmentId));
+    const next =
+      here >= 0 ? picks.slice(here + 1).find((pick) => !started.has(pick.assignmentId)) : undefined;
+    if (next) {
+      nextGroup = {
+        assignmentId: next.assignmentId,
+        groupName: groups.find((row) => row.id === next.groupId)?.groupName ?? next.groupId,
+      };
+    }
+  }
 
   // A student reads back only their own score; the distribution is the
   // lecturer's to read. Peers scoring each other's scores would be a spiral.
   const ownReview = await getOwnPeerReview(sessionId, user.uid);
   const peerReviews = isStaff ? await listPeerReviews(sessionId) : [];
-  const peerSummary = isStaff ? summarisePeerReviews(peerReviews, policy.rubric) : null;
+  const quickScoring = session.audienceScoring === 'quick';
+  const peerSummary =
+    isStaff && !quickScoring ? summarisePeerReviews(peerReviews, policy.rubric) : null;
+  const quickSummary =
+    isStaff && quickScoring
+      ? summariseQuickReviews(
+          peerReviews,
+          presenters.map((member) => member.studentUid),
+        )
+      : null;
 
   // The Q&A checklist of the Guide is the lecturer's, not the class's: it
   // names members who have not yet answered anything.
@@ -160,24 +217,19 @@ export default async function SessionPage({
 
       <Card>
         <CardTitle>{t('slides')}</CardTitle>
-        {slides ? (
-          <p className="mt-3 text-sm">
-            <a
-              className="text-brand-600 dark:text-brand-300 font-medium underline"
-              href={`/api/submissions/${slides.id}/file`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {slides.fileName}
-            </a>
-            <span className="text-muted ml-2 text-xs">
-              {t('version', { number: slides.versionNumber })}
-            </span>
-          </p>
-        ) : (
-          <p className="text-muted mt-3 text-sm">{t('noSlides')}</p>
-        )}
+        <div className="mt-4">
+          <PresentationMaterials deck={materialOf(slides)} video={materialOf(video)} />
+        </div>
       </Card>
+
+      {nextGroup ? (
+        <Card>
+          <CardTitle>{t('nextTitle')}</CardTitle>
+          <div className="mt-3">
+            <NextGroup assignmentId={nextGroup.assignmentId} groupName={nextGroup.groupName} />
+          </div>
+        </Card>
+      ) : null}
 
       {completion ? (
         <Card>
@@ -210,6 +262,50 @@ export default async function SessionPage({
               </li>
             ) : null}
           </ul>
+        </Card>
+      ) : null}
+
+      {quickSummary ? (
+        <Card>
+          <CardTitle>{tPeer('summaryTitle')}</CardTitle>
+          <p className="text-muted mt-2 text-sm">{tPeer('evidenceOnly')}</p>
+          <div data-testid="quick-summary">
+            {quickSummary.group.count === 0 ? (
+              <p className="text-muted mt-4 text-sm">{tPeer('noScores')}</p>
+            ) : (
+              <>
+                <p className="mt-4 text-sm">
+                  {tPeer('quickOverall', {
+                    count: quickSummary.group.count,
+                    mean: quickSummary.group.mean.toFixed(1),
+                    trimmed: quickSummary.group.trimmedMean.toFixed(1),
+                    median: quickSummary.group.median.toFixed(1),
+                    lowest: quickSummary.group.lowest,
+                    highest: quickSummary.group.highest,
+                  })}
+                </p>
+                <ul className="mt-3 space-y-1 text-sm">
+                  {presenters.map((member) => {
+                    const row = quickSummary.members[member.studentUid];
+                    return (
+                      <li key={member.id} className="flex flex-wrap justify-between gap-2">
+                        <span>{member.fullName}</span>
+                        <span className="tabular-nums">
+                          {row && row.count > 0
+                            ? tPeer('quickMember', {
+                                trimmed: row.trimmedMean.toFixed(1),
+                                count: row.count,
+                              })
+                            : tPeer('quickMemberNone')}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <p className="text-muted mt-3 text-xs">{tPeer('trimmedHint')}</p>
+              </>
+            )}
+          </div>
         </Card>
       ) : null}
 
@@ -251,8 +347,23 @@ export default async function SessionPage({
         </Card>
       ) : null}
 
+      {isStaff ? (
+        <p className="text-sm">
+          <Link
+            href={`/teaching/${session.classId}/questions/${sessionId}`}
+            className="text-brand-600 dark:text-brand-300 font-medium underline"
+          >
+            {t('questionBoardLink')}
+          </Link>
+        </p>
+      ) : null}
+
       <SessionRoom
         sessionId={sessionId}
+        presenters={presenters.map((member) => ({
+          uid: member.studentUid,
+          fullName: member.fullName,
+        }))}
         policy={policy}
         afterClassQa={qaPolicy.afterClassQa}
         liveQaUrl={qaPolicy.liveQaUrl}
@@ -271,6 +382,7 @@ export default async function SessionPage({
           myVotes,
           ownReview,
           isPresenter,
+          askers: isStaff ? await sessionAskers(sessionId) : null,
         }}
       />
     </div>

@@ -185,6 +185,19 @@ test('the room and the question board fit the phone they are read on', async ({ 
   await expectNoSidewaysScroll(page, 'the question board');
 });
 
+test('a student scores the drawn group on the narrowest phone in the room', async ({ page }) => {
+  await page.setViewportSize(SMALL_ANDROID);
+  // The drawn group's room, with quick scoring left open by the smoke test.
+  await signIn(page, 'student7@e2e.test', 'student2026');
+  await page.goto('/en/classes/E2E-DRAW-CLASS');
+  await page.locator('a[href*="/sessions/"]').first().click();
+  await page.waitForURL(/\/sessions\/.+/);
+  await expect(page.getByTestId('quick-review')).toBeVisible();
+  await expect(page.getByTestId('video-player')).toBeVisible();
+  await expectNoSidewaysScroll(page, 'the drawn group’s room at 360px');
+  await expectThumbFriendly(page, 'the drawn group’s room');
+});
+
 test('signing in works on the narrowest phone in the room', async ({ page }) => {
   await page.setViewportSize(SMALL_ANDROID);
 

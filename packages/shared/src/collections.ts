@@ -29,6 +29,8 @@ export const COLLECTIONS = {
   projectVolunteers: 'projectVolunteers',
   submissions: 'submissions',
   presentationSessions: 'presentationSessions',
+  /** Each draw of the groups that present next, with any redraw and its reason. */
+  presentationDraws: 'presentationDraws',
   questions: 'questions',
   questionVotes: 'questionVotes',
   /** The model's grouping of one presentation's questions into themes. */

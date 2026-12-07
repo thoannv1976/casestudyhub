@@ -1,7 +1,21 @@
 # Kế hoạch 06/12/2026 — Thuyết trình bốc thăm, khán giả chấm điểm, đăng nhập hai cách
 
 Trạng thái: **đã duyệt 06/12/2026** với mọi đề xuất mặc định. Đợt 1 (phần A) đã lên
-production 07/12/2026 (revision `casestudyhub-web-00033-pch`). Đợt 2 (phần B) đã code xong.
+production 07/12/2026 (revision `casestudyhub-web-00033-pch`). Đợt 2 (phần B) lên production
+07/12/2026 (revision `casestudyhub-web-00034-mnn`). Đợt 3 (phần C + D + E) đã code xong.
+
+Đợt 3 làm đúng như phần C, D, E, với ba cách hiện thực cần biết:
+
+- **Cách khán giả chấm do giảng viên chọn khi mở chấm**, gắn vào từng buổi: nút "Mở chấm nhanh
+  (1–10)" hoặc "Mở chấm theo rubric". Chọn một lần, không đổi được cho buổi đó (để mọi điểm của
+  một buổi cùng một loại). Không sửa khung `ecom-2026-draw` 2026.1 đã phát hành — khung là dữ
+  liệu có phiên bản.
+- **Bốc thăm mới = buổi học mới**: nhóm được bốc lần trước mà chưa bắt đầu trình bày tự quay về
+  danh sách chờ. "Bốc lại" chỉ áp cho lần bốc gần nhất và chỉ khi nhóm chưa bắt đầu; nếu không
+  còn nhóm nào khác thì nhóm bị bốc lại chỉ được rút ra.
+- **"Bỏ điểm lệch"** = bỏ 10% điểm cao nhất và 10% thấp nhất, làm tròn xuống, nên chỉ có tác dụng
+  từ 10 lượt chấm trở lên. Nhóm thấy điểm trung bình (đã bỏ điểm lệch) và mỗi bạn thấy điểm khán
+  giả chấm cho mình, chỉ sau khi giảng viên công bố điểm.
 
 Đợt 2 làm đúng như phần B, với hai cách hiện thực cần biết:
 

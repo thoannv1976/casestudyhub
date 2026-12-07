@@ -19,7 +19,7 @@ import {
   listSubmissions,
   qaCompletion,
 } from '@casestudyhub/core';
-import { summarisePeerReviews } from '@casestudyhub/shared';
+import { summarisePeerReviews, summariseQuickReviews } from '@casestudyhub/shared';
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
 import { Badge, Card, CardTitle } from '@/components/ui/card';
 import { Alert } from '@/components/ui/form';
@@ -103,6 +103,15 @@ export default async function GradePage({
       )
     : null;
   const peerSummary = summarisePeerReviews(peerReviews, policy.rubric);
+  // The short form's reading: the group, and each presenter, with the most
+  // extreme tenth set aside. Evidence beside the mark, never part of it.
+  const quickSummary =
+    session?.audienceScoring === 'quick'
+      ? summariseQuickReviews(
+          peerReviews,
+          presenters.map((member) => member.studentUid),
+        )
+      : null;
   const aiAssessment = await getAiAssessment(assignmentId);
 
   // Time per role as the clock recorded it. Deliberately the banked figure and
@@ -163,15 +172,44 @@ export default async function GradePage({
           ) : (
             <li className="text-muted">{t('evidenceNoSession')}</li>
           )}
-          <li>
-            {peerSummary.count === 0
-              ? t('evidenceNoPeerScores')
-              : t('evidencePeerScores', {
-                  count: peerSummary.count,
-                  mean: peerSummary.mean.toFixed(1),
-                  median: peerSummary.median.toFixed(1),
-                })}
-          </li>
+          {quickSummary ? (
+            <li data-testid="grade-quick-summary">
+              {quickSummary.group.count === 0
+                ? t('evidenceNoPeerScores')
+                : t('evidenceQuickScores', {
+                    count: quickSummary.group.count,
+                    trimmed: quickSummary.group.trimmedMean.toFixed(1),
+                    mean: quickSummary.group.mean.toFixed(1),
+                    median: quickSummary.group.median.toFixed(1),
+                  })}
+              {quickSummary.group.count > 0 ? (
+                <ul className="text-muted mt-1 ml-4 list-disc space-y-0.5">
+                  {presenters.map((member) => {
+                    const row = quickSummary.members[member.studentUid];
+                    return (
+                      <li key={member.id}>
+                        {t('evidenceQuickMember', {
+                          name: member.fullName,
+                          trimmed: row && row.count > 0 ? row.trimmedMean.toFixed(1) : '—',
+                          count: row?.count ?? 0,
+                        })}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+            </li>
+          ) : (
+            <li>
+              {peerSummary.count === 0
+                ? t('evidenceNoPeerScores')
+                : t('evidencePeerScores', {
+                    count: peerSummary.count,
+                    mean: peerSummary.mean.toFixed(1),
+                    median: peerSummary.median.toFixed(1),
+                  })}
+            </li>
+          )}
           <li>
             {/* Two counts are a summary. A lecturer answering "why was I
                 marked like this" needs what is behind them. */}
