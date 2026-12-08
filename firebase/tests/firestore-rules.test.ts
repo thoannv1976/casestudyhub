@@ -313,7 +313,21 @@ describe('platform settings and what the model cost', () => {
         openai: { key: 'sk-stored', hint: 'ored' },
       });
       await setDoc(doc(db, 'aiUsage', '2026-03'), { period: '2026-03', calls: 3 });
+      await setDoc(doc(db, 'aiAnswerHelp', 'PS1__G1'), { groupId: 'G1', count: 20 });
+      await setDoc(doc(db, 'audienceSnapshots', 'PS1'), { scores: [{ total: 7 }], count: 1 });
     });
+  });
+
+  it('will not let a group lift its own cap on AI suggestions', async () => {
+    await assertFails(getDoc(doc(student(), 'aiAnswerHelp', 'PS1__G1')));
+    await assertFails(updateDoc(doc(student(), 'aiAnswerHelp', 'PS1__G1'), { count: 0 }));
+    await assertFails(deleteDoc(doc(student(), 'aiAnswerHelp', 'PS1__G1')));
+    await assertFails(updateDoc(doc(admin(), 'aiAnswerHelp', 'PS1__G1'), { count: 0 }));
+  });
+
+  it('keeps the scores behind a group average out of every client', async () => {
+    await assertFails(getDoc(doc(student(), 'audienceSnapshots', 'PS1')));
+    await assertFails(getDoc(doc(admin(), 'audienceSnapshots', 'PS1')));
   });
 
   it('cannot be read or changed by any client, administrator included', async () => {

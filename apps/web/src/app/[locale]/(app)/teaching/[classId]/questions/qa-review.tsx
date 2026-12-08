@@ -2,7 +2,12 @@
 
 import { useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
-import type { AfterClassQa, AiProviderName, ClassQuestion } from '@casestudyhub/shared';
+import {
+  topQuestionIds,
+  type AfterClassQa,
+  type AiProviderName,
+  type ClassQuestion,
+} from '@casestudyhub/shared';
 import { Link, useRouter } from '@/i18n/navigation';
 import { Badge, Card } from '@/components/ui/card';
 import { Alert, Button, Field, Input, Select, Textarea } from '@/components/ui/form';
@@ -17,7 +22,7 @@ export interface QaSessionView {
   questions: ClassQuestion[];
 }
 
-type Filter = 'all' | 'unsettled' | 'featured';
+type Filter = 'all' | 'unsettled' | 'featured' | 'top';
 
 async function postJson(url: string, body: unknown): Promise<{ ok: boolean; payload: unknown }> {
   const response = await fetch(url, {
@@ -88,6 +93,7 @@ export function QaReview({
         afterClassQa: {
           askDays: Number(form.get('askDays') ?? 0),
           answerDays: Number(form.get('answerDays') ?? 0),
+          groupAiHelp: Number(form.get('groupAiHelp') ?? 0),
         },
         liveQaUrl: String(form.get('liveQaUrl') ?? '').trim(),
       });
@@ -125,12 +131,17 @@ export function QaReview({
     }
   }
 
+  // Each presentation's ten most important questions, ranked on the full
+  // data the lecturer holds - the links between repeated questions included.
+  const top = new Set(sessions.flatMap((session) => topQuestionIds(session.questions)));
   const visible = (question: ClassQuestion) =>
     filter === 'all'
       ? true
       : filter === 'unsettled'
         ? !question.finalAnswer
-        : question.featuredQuestion || question.featuredAnswer;
+        : filter === 'top'
+          ? top.has(question.id)
+          : question.featuredQuestion || question.featuredAnswer;
 
   return (
     <div className="space-y-6" data-testid="qa-review">
@@ -163,6 +174,17 @@ export function QaReview({
               className="w-24"
             />
           </Field>
+          <Field label={t('groupAiHelp')} htmlFor="groupAiHelp" hint={t('groupAiHelpHint')}>
+            <Input
+              id="groupAiHelp"
+              name="groupAiHelp"
+              type="number"
+              min={0}
+              max={50}
+              defaultValue={afterClassQa.groupAiHelp}
+              className="w-24"
+            />
+          </Field>
           <Field label={t('liveQaUrl')} htmlFor="liveQaUrl" hint={t('liveQaUrlHint')}>
             <Input
               id="liveQaUrl"
@@ -189,6 +211,7 @@ export function QaReview({
             <option value="all">{t('filterAll')}</option>
             <option value="unsettled">{t('filterUnsettled')}</option>
             <option value="featured">{t('filterFeatured')}</option>
+            <option value="top">{t('filterTop')}</option>
           </Select>
         </Field>
         {providers.length > 0 ? (
@@ -230,7 +253,12 @@ export function QaReview({
       {sessions.length === 0 ? <p className="text-muted text-sm">{t('noSessions')}</p> : null}
 
       {sessions.map((session, index) => {
-        const shown = session.questions.filter(visible);
+        // The top ten in their order of importance; any other view as asked.
+        const ranked = topQuestionIds(session.questions);
+        const shown =
+          filter === 'top'
+            ? ranked.flatMap((id) => session.questions.filter((question) => question.id === id))
+            : session.questions.filter(visible);
         const open = session.questions.filter((question) => !question.finalAnswer).length;
         return (
           <details
@@ -276,6 +304,9 @@ export function QaReview({
                     key={question.id}
                     classId={classId}
                     question={question}
+                    rank={ranked.indexOf(question.id) + 1 || null}
+                    provider={provider}
+                    canSuggest={providers.length > 0}
                     disabled={busy !== null}
                     onError={setErrorKey}
                   />
@@ -292,11 +323,18 @@ export function QaReview({
 function QuestionReviewItem({
   classId,
   question,
+  rank,
+  provider,
+  canSuggest,
   disabled,
   onError,
 }: {
   classId: string;
   question: ClassQuestion;
+  /** Its place in the presentation's top ten, if it is there. */
+  rank: number | null;
+  provider: AiProviderName | null;
+  canSuggest: boolean;
   disabled: boolean;
   onError: (key: string | null) => void;
 }) {
@@ -313,6 +351,7 @@ function QuestionReviewItem({
 
   const [text, setText] = useState(question.finalAnswer ?? groupAnswer ?? suggestion ?? '');
   const [saving, setSaving] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
 
   async function review(body: Record<string, unknown>) {
     setSaving(true);
@@ -332,12 +371,41 @@ function QuestionReviewItem({
     }
   }
 
+  /** The model's suggestion for this one question, put in the box to edit. */
+  async function suggestOne() {
+    setSaving(true);
+    setSuggesting(true);
+    onError(null);
+    try {
+      const { ok, payload } = await postJson(`/api/sessions/${question.sessionId}/questions`, {
+        action: 'suggest',
+        questionId: question.id,
+        provider,
+      });
+      const suggested = (payload as { text?: string } | null)?.text;
+      if (!ok || !suggested) {
+        onError(errorKeyOf(payload));
+        return;
+      }
+      setText(suggested);
+      router.refresh();
+    } finally {
+      setSaving(false);
+      setSuggesting(false);
+    }
+  }
+
   const busy = disabled || saving;
 
   return (
     <li className="rounded-lg border border-[var(--border-subtle)] p-3" data-testid="qa-question">
       <div className="flex flex-wrap items-center gap-2">
         <Badge>{tQuestions(`categories.${question.category}`)}</Badge>
+        {rank ? (
+          <span data-testid="top-rank">
+            <Badge tone="accent">{t('topRank', { rank })}</Badge>
+          </span>
+        ) : null}
         <span className="text-muted text-xs tabular-nums">▲ {question.upvotes}</span>
         <span className="text-muted text-xs">
           <span className="font-mono">{question.askedByStudentId}</span> {question.askedByName}
@@ -357,6 +425,8 @@ function QuestionReviewItem({
           <p className="text-muted text-xs">
             {t('groupAnswer', { name: question.answeredByName ?? '' })} ·{' '}
             {tQuestions(question.answerChannel === 'app' ? 'inApp' : 'inClass')}
+            {question.answerAiUse === 'edited' ? ` · ${tQuestions('aiUseEdited')}` : ''}
+            {question.answerAiUse === 'verbatim' ? ` · ${tQuestions('aiUseVerbatim')}` : ''}
           </p>
           <p className="mt-1 text-sm">{groupAnswer}</p>
         </div>
@@ -411,6 +481,11 @@ function QuestionReviewItem({
           {suggestion ? (
             <Button variant="ghost" disabled={busy} onClick={() => setText(suggestion)}>
               {t('useSuggestion')}
+            </Button>
+          ) : null}
+          {canSuggest ? (
+            <Button variant="ghost" disabled={busy} onClick={() => void suggestOne()}>
+              {suggesting ? t('suggestingOne') : t('suggestOne')}
             </Button>
           ) : null}
           {question.finalAnswer ? (

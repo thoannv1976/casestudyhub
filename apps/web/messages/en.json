@@ -388,7 +388,10 @@
     "projectTemplateLocked": "A group has already handed in project work, so the project brief can no longer be changed.",
     "tooFewQuestionsForInsight": "There are fewer than three questions about this case yet - too few to read a pattern from.",
     "caseInsightVersionTaken": "Somebody published this version a moment ago. Reload to see it, then publish again.",
-    "cohortLabelRequired": "Say which class this reading is of."
+    "cohortLabelRequired": "Say which class this reading is of.",
+    "aiHelpUsedUp": "Your group has used all its AI suggestions for this presentation.",
+    "aiHelpOff": "AI suggestions are turned off for this class.",
+    "aiNoSuggestion": "The model returned no usable suggestion. Try again, or answer in your own words."
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -965,7 +968,26 @@
       "badgeBank": "Repeats an earlier class",
       "sameAs": "Same as: {text}",
       "sameAsEarlier": "Same as a question an earlier class asked"
-    }
+    },
+    "sortInterest": "Most interest first",
+    "onlyUnanswered": "Only questions without an answer",
+    "allAnswered": "Every question has an answer.",
+    "aiLeft": "AI suggestions left for your group: {left} of {limit}.",
+    "aiSuggestionTitle": "AI suggestion (not sent)",
+    "aiNotGrounded": "the case does not say",
+    "lecturerAnswer": "Answer as lecturer",
+    "lecturerAnswerHint": "Your answer is saved as the settled answer: the class and later cohorts read it at once.",
+    "aiUseEdited": "drafted with an AI suggestion",
+    "aiUseVerbatim": "the AI's answer, approved by the group",
+    "aiSuggest": "AI suggestion",
+    "aiSuggesting": "AI is reading the case…",
+    "aiUseExisting": "Use the suggestion above",
+    "aiDraftNote": "This is the AI's suggestion. Check it and put it in your group's words. Sent unchanged, it is shown to the class as the AI's answer, approved by your group.",
+    "aiDraftNoteLecturer": "This is the AI's suggestion. Check it before saving.",
+    "topTitle": "Top {count} questions",
+    "topHint": "The questions the class most wanted answered: interest, repeats of the same question, and the lecturer's marks.",
+    "notAnsweredYet": "Not answered yet.",
+    "lecturerWords": "in the lecturer's own words"
   },
   "peerReview": {
     "title": "Score this group",
@@ -990,7 +1012,14 @@
     "quickOverall": "{count} scores · mean {mean}/10 · {trimmed}/10 without outliers · median {median} · from {lowest} to {highest}",
     "quickMember": "{trimmed}/10 ({count} scores)",
     "quickMemberNone": "not scored yet",
-    "trimmedHint": "\"Without outliers\": the top and bottom 10% of scores are set aside (from 10 scores up), so a few careless scores do not pull the result."
+    "trimmedHint": "\"Without outliers\": the top and bottom 10% of scores are set aside (from 10 scores up), so a few careless scores do not pull the result.",
+    "audienceTitle": "What the class gave your group",
+    "audienceCount": "{count, plural, one {# score} other {# scores}}, averaged with outliers set aside.",
+    "audienceOwn": "The class scored your own part {score}/10.",
+    "audienceNote": "For reference only: this is not your mark. The lecturer's mark appears once it is published.",
+    "audienceWaiting": "Scoring is still open. The average appears once the lecturer closes it.",
+    "audienceTooFew": "Fewer than 3 classmates scored this presentation, so no average is shown: it would reveal individual scores.",
+    "audienceNotScored": "Nobody scored this presentation in the app, so there is no average to show."
   },
   "grading": {
     "title": "Marking",
@@ -1096,7 +1125,9 @@
     "settled": "Settled by the lecturer",
     "answeredInApp": "Answered in the app",
     "suggestionLabel": "Suggested by {model} — not settled. Settle it on the class Q&A page.",
-    "groupSaid": "What the group said"
+    "groupSaid": "What the group said",
+    "topTitle": "Top 10 questions so far",
+    "topHint": "What every class that studied this case most wanted answered."
   },
   "report": {
     "title": "Class report",
@@ -1636,7 +1667,15 @@
     "csvFeaturedAnswer": "Good answer",
     "liveQaUrl": "In-class Q&A link",
     "liveQaUrlHint": "For example the session on ClassInteract. Students see a button to it in the presentation room. Leave empty to remove.",
-    "boardLink": "Who has not asked · AI themes →"
+    "boardLink": "Who has not asked · AI themes →",
+    "filterTop": "Top 10 of each presentation",
+    "topRank": "Top {rank}",
+    "suggestOne": "AI suggestion for this question",
+    "suggestingOne": "AI is reading…",
+    "groupAiHelp": "AI suggestions per group",
+    "groupAiHelpHint": "How many AI suggestions the presenting group may ask for, per presentation. 0 turns them off.",
+    "csvTopRank": "Top 10 rank",
+    "csvAiUse": "AI used in the answer"
   },
   "participation": {
     "title": "Participation & attendance",
@@ -1821,7 +1860,17 @@
     "earlierTitle": "What earlier classes most wanted to know",
     "earlierHint": "The questions about this case that mattered most to the classes before yours. Expect them, and prepare.",
     "earlierInterest": "{count, plural, =0 {} one {# interested} other {# interested}}",
-    "earlierAll": "All questions and answers about this case"
+    "earlierAll": "All questions and answers about this case",
+    "audienceTitle": "The class's scores for your group",
+    "audienceWaiting": "Scoring is still open.",
+    "audienceTooFew": "Fewer than 3 scores: no average shown.",
+    "audienceDetails": "See the details",
+    "topTitle": "Top 10 questions of each presentation",
+    "topHint": "What the class most wanted answered about each case presented, with the answers so far.",
+    "topOpen": "Open the question wall",
+    "aiUseEdited": "drafted with an AI suggestion",
+    "aiUseVerbatim": "the AI's answer, approved by the group",
+    "audienceNotScored": "No scores were given in the app."
   },
   "studentBoard": {
     "yourGroup": "Your group: {group}",
@@ -1985,7 +2034,8 @@
       "discussionQuestions": "Questions for the next class",
       "caseAdditions": "Additions to the case or teaching note",
       "faq": "Questions every class asks",
-      "bank": "The question bank ({count} questions)"
+      "bank": "The question bank ({count} questions)",
+      "top": "Top {count} questions"
     }
   },
   "deliverableHints": {

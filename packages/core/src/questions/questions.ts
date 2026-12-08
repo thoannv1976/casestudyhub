@@ -6,11 +6,11 @@ import {
   anonymiseForReuse,
   askerTally,
   attendancePolicySchema,
-  duplicateCounts,
-  questionImportance,
   classQuestionSchema,
+  rankByImportance,
   questionWindowOpen,
   type AfterClassQa,
+  type AnswerAiUse,
   type AnswerChannel,
   type AskQuestionRequest,
   type AskerTally,
@@ -171,15 +171,7 @@ export async function askQuestion(
  * the same thing, the lecturer's mark. Ties keep a stable order.
  */
 export function byImportance(questions: ClassQuestion[]): ClassQuestion[] {
-  const duplicates = duplicateCounts(questions);
-  const weight = (question: ClassQuestion) =>
-    questionImportance({
-      upvotes: question.upvotes,
-      interestLater: question.interestLater,
-      duplicates: duplicates.get(question.id) ?? 0,
-      featured: question.featuredQuestion,
-    });
-  return [...questions].sort((a, b) => weight(b) - weight(a) || a.id.localeCompare(b.id));
+  return rankByImportance(questions);
 }
 
 /** Where a question named as "the same as mine" was asked, if it may be named at all. */
@@ -398,7 +390,12 @@ export async function selectQuestion(
 
 /**
  * Records an answer from the presenting group, and who gave it: aloud in the
- * room, or written in the app once the session has ended.
+ * room, or written in the app once the session has ended - and how much of it
+ * came from the model's suggestion, which the class reads beside it.
+ *
+ * The group's, never the lecturer's: a lecturer's answer is settled through
+ * `reviewQuestion`, so it neither stands in for the group nor counts as a
+ * member having answered.
  */
 export async function answerQuestion(
   responder: SessionUser,
@@ -406,6 +403,7 @@ export async function answerQuestion(
   questionIdValue: string,
   answerText: string,
   channel: AnswerChannel = 'class',
+  aiUse: AnswerAiUse = 'none',
 ): Promise<void> {
   const db = getDb();
   const ref = db.collection(COLLECTIONS.questions).doc(questionIdValue);
@@ -419,6 +417,7 @@ export async function answerQuestion(
     answeredAt: new Date().toISOString(),
     answeredByAi: false,
     answerChannel: channel,
+    answerAiUse: aiUse,
     status: 'answered',
     updatedAt: FieldValue.serverTimestamp(),
   });
@@ -434,6 +433,7 @@ export async function answerQuestion(
     responderName,
     roleId: snapshot.get('roleId') ?? null,
     channel,
+    aiUse,
     createdAt: FieldValue.serverTimestamp(),
   });
 }

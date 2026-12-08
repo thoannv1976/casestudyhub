@@ -235,3 +235,96 @@ export function summariseQuickReviews(
     ),
   };
 }
+
+/**
+ * Below this many scores the class's average is not shown to the group: with
+ * one or two, the average is somebody's own score.
+ */
+export const MIN_REVIEWS_TO_SHOW = 3;
+
+/** One criterion's average, as the group reads it. */
+export interface AudienceCriterion {
+  id: string;
+  /** The message key of the criterion's name. */
+  key: string;
+  mean: number;
+  maxPoints: number;
+}
+
+/**
+ * What the class gave a group, as the group may read it: averages only, never
+ * who gave what, and nothing at all below `MIN_REVIEWS_TO_SHOW` scores.
+ * Averages are the 10% trimmed mean, the same reading the lecturer's summary
+ * gives, rounded to one decimal.
+ */
+export interface AudienceView {
+  mode: 'rubric' | 'quick';
+  count: number;
+  group: number;
+  outOf: number;
+  /** Rubric scoring: each criterion's average. */
+  byCriterion: AudienceCriterion[];
+  /** Quick scoring: the average the class gave this one presenter, if enough did. */
+  own: number | null;
+}
+
+const oneDecimal = (value: number) => Math.round(value * 10) / 10;
+
+/**
+ * The group's reading of the class's scores, worked out on the server so no
+ * single score reaches a page. Null when there is nothing safe to show.
+ */
+/** The part of a score the averages are read from: no names, no ids. */
+export type ScoreOnly = Pick<PeerReview, 'mode' | 'total' | 'scores' | 'memberScores'>;
+
+export function audienceView(
+  reviews: readonly ScoreOnly[],
+  input: { mode: 'rubric' | 'quick'; rubric: Rubric; viewerUid: string },
+): AudienceView | null {
+  if (input.mode === 'quick') {
+    const quick = reviews.filter((review) => review.mode === 'quick');
+    if (quick.length < MIN_REVIEWS_TO_SHOW) return null;
+    const own = quick
+      .map((review) => review.memberScores?.[input.viewerUid])
+      .filter((value): value is number => typeof value === 'number');
+    return {
+      mode: 'quick',
+      count: quick.length,
+      group: oneDecimal(trimmedMean(quick.map((review) => review.total))),
+      outOf: QUICK_SCORE_MAX,
+      byCriterion: [],
+      own: own.length >= MIN_REVIEWS_TO_SHOW ? oneDecimal(trimmedMean(own)) : null,
+    };
+  }
+
+  const scored = reviews.filter((review) => review.mode !== 'quick');
+  if (scored.length < MIN_REVIEWS_TO_SHOW) return null;
+  return {
+    mode: 'rubric',
+    count: scored.length,
+    group: oneDecimal(trimmedMean(scored.map((review) => review.total))),
+    outOf: input.rubric.criteria.reduce((sum, criterion) => sum + criterion.maxPoints, 0),
+    byCriterion: input.rubric.criteria.map((criterion) => ({
+      id: criterion.id,
+      key: criterion.key,
+      mean: oneDecimal(
+        trimmedMean(
+          scored
+            .map((review) => review.scores[criterion.id])
+            .filter((value): value is number => typeof value === 'number'),
+        ),
+      ),
+      maxPoints: criterion.maxPoints,
+    })),
+    own: null,
+  };
+}
+
+/**
+ * Whether the group may read the class's scores: the presentation is over and
+ * scoring is closed. A lecturer who reopens scoring hides them again until it
+ * closes, so nobody reads an average that is still moving.
+ */
+export function audienceVisible(session: { status: string; peerReviewOpen: boolean }): boolean {
+  return session.status === 'completed' && !session.peerReviewOpen;
+}

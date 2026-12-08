@@ -10,7 +10,7 @@ import { getDb } from '../firebase/admin';
 import { writeAuditLog } from '../audit/audit-log';
 import { AppError } from '../errors';
 import { getCase, readAttachment } from '../cases/cases';
-import { listCaseQuestions, listSessionQuestions } from '../questions/questions';
+import { getQuestion, listCaseQuestions, listSessionQuestions } from '../questions/questions';
 import { getSession } from '../sessions/sessions';
 import { gatherEvaluationSources } from './evaluation';
 import { getAiProvider } from './gateway';
@@ -29,7 +29,9 @@ import type { AiFilePart } from './provider';
  * The model *suggests*. Its answer is stored beside the question as a
  * suggestion, never as the answer: the lecturer reads it next to the group's
  * own answer, edits whichever is closer, and settles one (`reviewQuestion`).
- * Students never receive a suggestion. What a student said stands untouched.
+ * What a student said stands untouched. The presenting group may ask for a
+ * suggestion of its own, one question at a time and within a cap per
+ * presentation (`suggestAnswer`); the rest of the class never receives one.
  */
 
 const INLINE_MIME_TYPES = new Set([
@@ -262,17 +264,182 @@ export async function answerSessionQuestions(
   const session = await getSession(sessionId);
   if (!session) throw new AppError('NOT_FOUND', 'errors.sessionNotFound');
 
-  // A case study is answered from the case itself and from what the group
-  // made of it; the class project only from what the group handed in.
-  const sources = await gatherEvaluationSources(session.assignmentId);
-  const caseFiles = session.caseStudyId ? await caseMaterial(session.caseStudyId) : [];
-
   return answerAll(actor, {
     all: await listSessionQuestions(sessionId),
-    files: [...caseFiles, ...sources.files],
+    files: await sessionMaterial(session),
     limit: options.limit,
     auditTarget: `${COLLECTIONS.presentationSessions}/${sessionId}`,
     classId: session.classId,
     provider: options.provider,
   });
+}
+
+/**
+ * What a presentation's questions are answered from. A case study is answered
+ * from the case itself and from what the group made of it; the class project
+ * only from what the group handed in.
+ *
+ * The evaluation sources already carry the case for a case study, so a file
+ * read twice is sent once: every suggestion a group asks for is paid by the
+ * size of what goes with it.
+ */
+async function sessionMaterial(session: {
+  assignmentId: string;
+  caseStudyId?: string | null;
+}): Promise<AiFilePart[]> {
+  const sources = await gatherEvaluationSources(session.assignmentId);
+  const caseFiles = session.caseStudyId ? await caseMaterial(session.caseStudyId) : [];
+  const seen = new Set<string>();
+  return [...caseFiles, ...sources.files].filter((file) => {
+    if (seen.has(file.data)) return false;
+    seen.add(file.data);
+    return true;
+  });
+}
+
+function helpId(sessionId: string, groupId: string): string {
+  return `${sessionId}__${groupId}`;
+}
+
+/** How many suggestions a presenting group has asked for in one presentation. */
+export async function aiHelpUsed(sessionId: string, groupId: string): Promise<number> {
+  const snapshot = await getDb()
+    .collection(COLLECTIONS.aiAnswerHelp)
+    .doc(helpId(sessionId, groupId))
+    .get();
+  const count = snapshot.get('count');
+  return typeof count === 'number' ? count : 0;
+}
+
+export interface SuggestedAnswer {
+  text: string;
+  groundedInCase: boolean;
+  model: string;
+  /** The group's suggestions left in this presentation; null for the lecturer. */
+  left: number | null;
+}
+
+/**
+ * One question's suggestion, asked for by the lecturer or by the presenting
+ * group. Stored beside the question like the whole-session pass, replacing
+ * an earlier one: the newest is what both of them draft from.
+ *
+ * The group's requests are counted against the class's cap before the model
+ * is called - in a transaction, so two members pressing at once cannot both
+ * take the last one - and handed back if the call fails.
+ */
+export async function suggestAnswer(
+  actor: SessionUser,
+  questionIdValue: string,
+  options: {
+    provider?: AiProviderName;
+    /** Set when the presenting group asks: its id and the class's cap. */
+    group?: { groupId: string; limit: number };
+  } = {},
+): Promise<SuggestedAnswer> {
+  const question = await getQuestion(questionIdValue);
+  if (!question) throw new AppError('NOT_FOUND', 'errors.questionNotFound');
+  const session = await getSession(question.sessionId);
+  if (!session) throw new AppError('NOT_FOUND', 'errors.sessionNotFound');
+
+  const db = getDb();
+  const group = options.group;
+  const counter = group
+    ? db.collection(COLLECTIONS.aiAnswerHelp).doc(helpId(session.id, group.groupId))
+    : null;
+
+  let used = 0;
+  if (group && counter) {
+    used = await db.runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(counter);
+      const count =
+        typeof snapshot.get('count') === 'number' ? (snapshot.get('count') as number) : 0;
+      if (count >= group.limit) {
+        throw new AppError('POLICY_VIOLATION', 'errors.aiHelpUsedUp', {
+          details: { limit: group.limit },
+        });
+      }
+      transaction.set(
+        counter,
+        {
+          sessionId: session.id,
+          classId: session.classId,
+          groupId: group.groupId,
+          count: count + 1,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true },
+      );
+      return count + 1;
+    });
+  }
+
+  try {
+    // The provider first: a deployment with no model says so before any file
+    // is read.
+    const provider = await getAiProvider(options.provider);
+    const files = await sessionMaterial(session);
+    if (files.length === 0) throw new AppError('POLICY_VIOLATION', 'errors.nothingToEvaluate');
+
+    const result = await provider.generate({
+      system: SYSTEM_PROMPT,
+      prompt: [
+        'Answer this question about the attached case material.',
+        'Return the same questionId you were given.',
+        '',
+        `${question.id} [${question.category}]: ${question.text}`,
+      ].join('\n'),
+      files,
+      schema: answerResponseSchema,
+      responseSchema: ANSWER_RESPONSE_JSON_SCHEMA,
+      temperature: 0.3,
+    });
+
+    const entry =
+      result.value.answers.find((answer) => answer.questionId === question.id) ??
+      result.value.answers[0];
+    const text = entry?.answer.trim() ?? '';
+    if (!entry || text.length < 10) throw new AppError('INTERNAL', 'errors.aiNoSuggestion');
+
+    const suggestion = {
+      text: text.slice(0, 4000),
+      groundedInCase: entry.groundedInCase,
+      provider: provider.name,
+      model: result.model,
+      createdAt: new Date().toISOString(),
+      requestedBy: group ? ('group' as const) : ('lecturer' as const),
+    };
+    await db.collection(COLLECTIONS.questions).doc(question.id).update({
+      aiSuggestion: suggestion,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    await writeAuditLog({
+      action: 'ai.answer_suggested',
+      actorUid: actor.uid,
+      actorRole: actor.role,
+      target: `${COLLECTIONS.questions}/${question.id}`,
+      classId: session.classId,
+      after: {
+        requestedBy: suggestion.requestedBy,
+        grounded: entry.groundedInCase,
+        model: result.model,
+        promptTokens: result.promptTokens,
+        outputTokens: result.outputTokens,
+      },
+    });
+
+    return {
+      text: suggestion.text,
+      groundedInCase: suggestion.groundedInCase,
+      model: suggestion.model,
+      left: group ? Math.max(0, group.limit - used) : null,
+    };
+  } catch (error) {
+    // A call that produced nothing is not one the group spent.
+    if (counter) {
+      await counter.update({ count: FieldValue.increment(-1) }).catch(() => undefined);
+    }
+    throw error;
+  }
 }

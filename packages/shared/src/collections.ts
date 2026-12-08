@@ -37,6 +37,18 @@ export const COLLECTIONS = {
   questionClusters: 'questionClusters',
   questionResponses: 'questionResponses',
   /**
+   * How many suggestions a presenting group has asked the model for in one
+   * presentation (`${sessionId}__${groupId}`). Server only: the cap is a
+   * budget, and a client that could write it could lift it.
+   */
+  aiAnswerHelp: 'aiAnswerHelp',
+  /**
+   * The scores a presenting group's averages were last shown from, one per
+   * session, without names. Server only: kept so a score changed or added
+   * after the group has read its averages cannot be read off the difference.
+   */
+  audienceSnapshots: 'audienceSnapshots',
+  /**
    * What a case taught its classes: published readings, one document per
    * version (`${caseId}__v${n}`), written with create and never overwritten.
    */

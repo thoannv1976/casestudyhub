@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { presentationRoleIdSchema } from './roles';
+import { contentWords, duplicateCounts, questionImportance } from './question-similarity';
 
 /**
  * Class questions (SRS Module 10.3).
@@ -34,8 +35,12 @@ export type AnswerChannel = z.infer<typeof answerChannelSchema>;
 
 /**
  * What a model proposed as the answer. Kept beside the question, never in its
- * answer: the lecturer reads it, edits it if needed, and decides. A student
- * never receives it - only what the lecturer settled on.
+ * answer: whoever answers reads it, edits it if needed, and decides.
+ *
+ * The lecturer sees it, and so does the presenting group (plan 08/12/2026,
+ * decision 2): they may draft from it, or send it as it stands, and either way
+ * their answer says so. The asker and the rest of the class never receive an
+ * unsent suggestion - only what was actually answered.
  */
 export const aiSuggestionSchema = z.object({
   text: z.string().max(4000),
@@ -43,8 +48,19 @@ export const aiSuggestionSchema = z.object({
   provider: z.string().min(1),
   model: z.string().min(1),
   createdAt: z.string().min(1),
+  /** Who asked for it: the lecturer, or the presenting group. Absent on older ones. */
+  requestedBy: z.enum(['lecturer', 'group']).optional(),
 });
 export type AiSuggestion = z.infer<typeof aiSuggestionSchema>;
+
+/**
+ * How much of the group's answer came from the model, as the server judged it
+ * against the suggestion the group was shown: none, drafted from it and
+ * reworded, or sent as it stood.
+ */
+export const ANSWER_AI_USES = ['none', 'edited', 'verbatim'] as const;
+export const answerAiUseSchema = z.enum(ANSWER_AI_USES);
+export type AnswerAiUse = z.infer<typeof answerAiUseSchema>;
 
 /** Where a settled answer came from, recorded when the lecturer settles it. */
 export const FINAL_ANSWER_SOURCES = ['group', 'ai', 'lecturer'] as const;
@@ -110,6 +126,8 @@ export const classQuestionSchema = z.object({
   aiGroundedInCase: z.boolean().optional(),
   /** Aloud in the room or written in the app afterwards; absent means the room. */
   answerChannel: answerChannelSchema.optional(),
+  /** How much of the group's answer came from the model; absent means none. */
+  answerAiUse: answerAiUseSchema.optional(),
   aiSuggestion: aiSuggestionSchema.optional(),
   /** The answer the lecturer settled on: what the class and later cohorts read. */
   finalAnswer: z.string().max(4000).optional(),
@@ -232,7 +250,74 @@ export const answerQuestionSchema = z.object({
     .trim()
     .min(10, 'errors.answerTooShort')
     .max(4000),
+  /**
+   * The answering form says it put the model's suggestion in the box. A claim
+   * only: the server compares the answer with the suggestion itself, so leaving
+   * this out does not hide that the answer came from the model.
+   */
+  fromSuggestion: z.boolean().optional(),
 });
+
+/** Asking the model for one question's suggestion. */
+export const suggestAnswerSchema = z.object({
+  questionId: z.string().min(1),
+});
+
+/**
+ * At or above this share of the answer's own word pairs found in the
+ * suggestion, in the same order, the answer is the suggestion reworded.
+ */
+export const AI_EDITED_THRESHOLD = 0.6;
+/** Below this many meaningful words an answer is too short to judge by its wording. */
+export const AI_EDITED_MIN_WORDS = 8;
+
+function wordPairs(words: readonly string[]): string[] {
+  return words.slice(1).map((word, index) => `${words[index]} ${word}`);
+}
+
+/**
+ * How much of an answer came from the suggestion the group was shown.
+ *
+ * Judged on the server from the texts themselves. The same text, spacing
+ * aside, is the suggestion sent as it stood. A form that says it started from
+ * the suggestion is believed. Otherwise the answer is read from its own side:
+ * the share of its word pairs that the suggestion has in the same order. That
+ * way a short answer in the group's own words, about the same case and so
+ * naturally sharing the case's vocabulary, is not branded as the model's -
+ * the label is read by the whole class beside a named student's answer.
+ *
+ * Only a suggestion the group was actually given counts; the caller passes
+ * none otherwise.
+ */
+export function aiUseOf(
+  answer: string,
+  suggestion: string | null | undefined,
+  fromSuggestion = false,
+): AnswerAiUse {
+  if (!suggestion) return 'none';
+  const plain = (text: string) => text.replace(/\s+/g, ' ').trim();
+  if (plain(answer) === plain(suggestion)) return 'verbatim';
+  if (fromSuggestion) return 'edited';
+
+  const words = contentWords(answer);
+  if (words.length < AI_EDITED_MIN_WORDS) return 'none';
+  const theirs = new Set(wordPairs(contentWords(suggestion)));
+  const mine = wordPairs(words);
+  const shared = mine.filter((pair) => theirs.has(pair)).length;
+  return shared / mine.length >= AI_EDITED_THRESHOLD ? 'edited' : 'none';
+}
+
+/**
+ * Whether the group was given this suggestion: one it asked for itself,
+ * while the class allows the group to ask. The lecturer's suggestions - the
+ * whole-session pass, or one drafted for settling - stay the lecturer's.
+ */
+export function suggestionForGroup(
+  question: Pick<ClassQuestion, 'aiSuggestion'>,
+  aiHelpOn: boolean,
+): boolean {
+  return aiHelpOn && question.aiSuggestion?.requestedBy === 'group';
+}
 
 /** How many questions a group answers aloud; the rest go to the bank. */
 export const MAX_SELECTED_QUESTIONS = 3;
@@ -269,14 +354,57 @@ export function displayAsker(question: ClassQuestion, viewerIsStaff: boolean): s
  */
 export function redactForViewer(
   question: ClassQuestion,
-  viewer: { uid: string; isStaff: boolean },
+  viewer: {
+    uid: string;
+    isStaff: boolean;
+    /** A member of the group being asked: they answer, so they may draft from the model. */
+    isPresenter?: boolean;
+    /** The class lets the presenting group ask the model (its cap is above zero). */
+    aiHelpOn?: boolean;
+  },
 ): ClassQuestion {
   if (viewer.isStaff) return question;
-  if (question.askedByUid === viewer.uid) return withoutAiSuggestion(question);
-  if (!question.anonymousToClass) {
-    return { ...withoutAiSuggestion(question), askedByStudentId: 'hidden' };
-  }
-  return anonymiseForReuse(question);
+  const redacted =
+    question.askedByUid === viewer.uid
+      ? withoutAiSuggestion(question)
+      : !question.anonymousToClass
+        ? { ...withoutAiSuggestion(question), askedByStudentId: 'hidden' }
+        : anonymiseForReuse(question);
+  // The presenting group keeps a suggestion it asked for itself - and nothing
+  // else it was not already entitled to: the asker stays hidden, the
+  // lecturer's note stays off, the lecturer's own drafts stay the lecturer's.
+  return viewer.isPresenter && suggestionForGroup(question, viewer.aiHelpOn === true)
+    ? { ...redacted, aiSuggestion: question.aiSuggestion }
+    : redacted;
+}
+
+/** How many questions a "top" list holds: the session's, the class's, the case's. */
+export const TOP_QUESTIONS = 10;
+
+/**
+ * Most important first: interest from every cohort, the questions found to ask
+ * the same thing, the lecturer's mark. Ties keep a stable order.
+ *
+ * Ranked on the full questions, before any viewer's redaction: the links that
+ * say "this repeats that" are taken off for students, and they still count.
+ */
+export function rankByImportance<T extends ClassQuestion>(questions: readonly T[]): T[] {
+  const duplicates = duplicateCounts(questions);
+  const weight = (question: ClassQuestion) =>
+    questionImportance({
+      upvotes: question.upvotes,
+      interestLater: question.interestLater,
+      duplicates: duplicates.get(question.id) ?? 0,
+      featured: question.featuredQuestion,
+    });
+  return [...questions].sort((a, b) => weight(b) - weight(a) || a.id.localeCompare(b.id));
+}
+
+/** The ids of the most important questions, at most `TOP_QUESTIONS`. */
+export function topQuestionIds(questions: readonly ClassQuestion[]): string[] {
+  return rankByImportance(questions)
+    .slice(0, TOP_QUESTIONS)
+    .map((question) => question.id);
 }
 
 /**
@@ -353,6 +481,12 @@ const DAY_MS = 24 * 3600_000;
 export const afterClassQaSchema = z.object({
   askDays: z.number().int().min(0).max(14).default(0),
   answerDays: z.number().int().min(0).max(30).default(0),
+  /**
+   * How many suggestions the presenting group may ask the model for, per
+   * presentation. Each costs a call against the month's budget; zero turns the
+   * button off.
+   */
+  groupAiHelp: z.number().int().min(0).max(50).default(20),
 });
 export type AfterClassQa = z.infer<typeof afterClassQaSchema>;
 
@@ -363,7 +497,10 @@ interface SessionTimes {
 }
 
 /** When asking closes after the session, if the class allows asking afterwards. */
-export function questionsCloseAt(session: SessionTimes, policy: AfterClassQa): string | null {
+export function questionsCloseAt(
+  session: SessionTimes,
+  policy: Pick<AfterClassQa, 'askDays' | 'answerDays'>,
+): string | null {
   if (session.status !== 'completed' || !session.endedAt || policy.askDays <= 0) return null;
   const ended = Date.parse(session.endedAt);
   return Number.isNaN(ended) ? null : new Date(ended + policy.askDays * DAY_MS).toISOString();
@@ -372,7 +509,7 @@ export function questionsCloseAt(session: SessionTimes, policy: AfterClassQa): s
 /** Whether a student may ask (or edit) their question now, by the server clock. */
 export function questionWindowOpen(
   session: SessionTimes,
-  policy: AfterClassQa,
+  policy: Pick<AfterClassQa, 'askDays' | 'answerDays'>,
   nowMs: number,
 ): boolean {
   if (session.questionsOpen) return true;
@@ -381,7 +518,10 @@ export function questionWindowOpen(
 }
 
 /** When the presenting group's written answers are due, if the class set a date. */
-export function answersDueAt(session: SessionTimes, policy: AfterClassQa): string | null {
+export function answersDueAt(
+  session: SessionTimes,
+  policy: Pick<AfterClassQa, 'askDays' | 'answerDays'>,
+): string | null {
   if (!session.endedAt || policy.answerDays <= 0) return null;
   const ended = Date.parse(session.endedAt);
   return Number.isNaN(ended) ? null : new Date(ended + policy.answerDays * DAY_MS).toISOString();
@@ -390,7 +530,7 @@ export function answersDueAt(session: SessionTimes, policy: AfterClassQa): strin
 /** Whether the presenting group may still answer, by the server clock. */
 export function answerWindowOpen(
   session: SessionTimes,
-  policy: AfterClassQa,
+  policy: Pick<AfterClassQa, 'askDays' | 'answerDays'>,
   nowMs: number,
 ): boolean {
   if (session.status !== 'completed') return true;
@@ -398,9 +538,17 @@ export function answerWindowOpen(
   return due === null || nowMs <= Date.parse(due);
 }
 
-/** An answer given once the session has ended was written in the app. */
-export function answerChannelFor(session: { status: string }): AnswerChannel {
-  return session.status === 'completed' ? 'app' : 'class';
+/**
+ * Where an answer was given. Once the session has ended, in the app. During
+ * it, a question the group chose to answer aloud was answered in the room;
+ * any other was typed into the app while the room went on.
+ */
+export function answerChannelFor(
+  session: { status: string },
+  question?: { status: string },
+): AnswerChannel {
+  if (session.status === 'completed') return 'app';
+  return !question || question.status === 'selected' ? 'class' : 'app';
 }
 
 /**

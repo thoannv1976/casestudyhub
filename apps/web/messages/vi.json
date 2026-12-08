@@ -388,7 +388,10 @@
     "projectTemplateLocked": "Đã có nhóm nộp bài đồ án, nên không đổi mẫu đồ án được nữa.",
     "tooFewQuestionsForInsight": "Case này mới có dưới ba câu hỏi - quá ít để rút ra điều gì.",
     "caseInsightVersionTaken": "Vừa có người lưu phiên bản này. Tải lại trang để xem, rồi lưu lại.",
-    "cohortLabelRequired": "Hãy ghi báo cáo này của khoá/lớp nào."
+    "cohortLabelRequired": "Hãy ghi báo cáo này của khoá/lớp nào.",
+    "aiHelpUsedUp": "Nhóm đã dùng hết lượt AI gợi ý của buổi này.",
+    "aiHelpOff": "Lớp này đã tắt AI gợi ý cho nhóm.",
+    "aiNoSuggestion": "AI không đưa ra được gợi ý dùng được. Thử lại, hoặc tự viết câu trả lời."
   },
   "auth": {
     "signInTitle": "Đăng nhập",
@@ -965,7 +968,26 @@
       "badgeBank": "Trùng ý câu khoá trước",
       "sameAs": "Giống câu: {text}",
       "sameAsEarlier": "Giống một câu khoá trước đã hỏi"
-    }
+    },
+    "sortInterest": "Câu được quan tâm nhiều lên đầu",
+    "onlyUnanswered": "Chỉ hiện câu chưa có câu trả lời",
+    "allAnswered": "Câu hỏi nào cũng đã có câu trả lời.",
+    "aiLeft": "Nhóm còn {left}/{limit} lượt AI gợi ý.",
+    "aiSuggestionTitle": "Gợi ý của AI (chưa gửi)",
+    "aiNotGrounded": "case không nêu",
+    "lecturerAnswer": "Giảng viên trả lời",
+    "lecturerAnswerHint": "Câu trả lời của thầy/cô được lưu thành câu trả lời chính thức: cả lớp và các khoá sau đọc được ngay.",
+    "aiUseEdited": "có tham khảo gợi ý AI",
+    "aiUseVerbatim": "câu trả lời của AI, nhóm đã duyệt",
+    "aiSuggest": "AI gợi ý",
+    "aiSuggesting": "AI đang đọc case…",
+    "aiUseExisting": "Dùng gợi ý AI ở trên",
+    "aiDraftNote": "Đây là gợi ý của AI. Đọc kỹ và viết lại theo ý của nhóm. Gửi nguyên văn thì cả lớp sẽ thấy đây là câu trả lời của AI, nhóm đã duyệt.",
+    "aiDraftNoteLecturer": "Đây là gợi ý của AI. Thầy/cô kiểm tra trước khi lưu.",
+    "topTitle": "Top {count} câu hỏi",
+    "topHint": "Những câu cả lớp muốn được trả lời nhất: tính theo lượt Quan tâm, số câu hỏi trùng ý và câu giảng viên đánh dấu.",
+    "notAnsweredYet": "Chưa có câu trả lời.",
+    "lecturerWords": "giảng viên tự viết"
   },
   "peerReview": {
     "title": "Chấm điểm nhóm này",
@@ -990,7 +1012,14 @@
     "quickOverall": "{count} lượt chấm · trung bình {mean}/10 · bỏ điểm lệch còn {trimmed}/10 · trung vị {median} · từ {lowest} đến {highest}",
     "quickMember": "{trimmed}/10 ({count} lượt)",
     "quickMemberNone": "chưa ai chấm",
-    "trimmedHint": "\"Bỏ điểm lệch\": bỏ 10% điểm cao nhất và 10% thấp nhất (khi có từ 10 lượt chấm) để vài người chấm bừa không kéo lệch kết quả."
+    "trimmedHint": "\"Bỏ điểm lệch\": bỏ 10% điểm cao nhất và 10% thấp nhất (khi có từ 10 lượt chấm) để vài người chấm bừa không kéo lệch kết quả.",
+    "audienceTitle": "Điểm lớp chấm cho nhóm bạn",
+    "audienceCount": "{count, plural, other {# lượt chấm}}, trung bình đã bỏ điểm lệch hai đầu.",
+    "audienceOwn": "Lớp chấm riêng phần của bạn {score}/10.",
+    "audienceNote": "Chỉ để tham khảo, chưa phải điểm chính thức. Điểm của giảng viên hiện khi được công bố.",
+    "audienceWaiting": "Lớp vẫn đang chấm. Điểm trung bình hiện khi giảng viên đóng chấm.",
+    "audienceTooFew": "Chưa đủ 3 lượt chấm nên không hiện điểm trung bình, để không lộ điểm của từng bạn.",
+    "audienceNotScored": "Buổi này lớp không chấm điểm trên app nên không có điểm trung bình."
   },
   "grading": {
     "title": "Chấm điểm",
@@ -1096,7 +1125,9 @@
     "settled": "Giảng viên đã chốt",
     "answeredInApp": "Trả lời trong app",
     "suggestionLabel": "Gợi ý của {model} — chưa chốt. Chốt ở trang Hỏi–đáp của lớp.",
-    "groupSaid": "Nhóm đã trả lời"
+    "groupSaid": "Nhóm đã trả lời",
+    "topTitle": "Top 10 câu hỏi qua các khoá",
+    "topHint": "Những câu mọi lớp học case này quan tâm nhất."
   },
   "report": {
     "title": "Báo cáo lớp",
@@ -1636,7 +1667,15 @@
     "csvFeaturedAnswer": "Câu trả lời tốt",
     "liveQaUrl": "Đường dẫn hỏi–đáp trên lớp",
     "liveQaUrlHint": "Ví dụ buổi học trên ClassInteract. Sinh viên thấy nút mở đường dẫn này trong phòng thuyết trình. Để trống để bỏ.",
-    "boardLink": "Ai chưa hỏi · AI xếp chủ đề →"
+    "boardLink": "Ai chưa hỏi · AI xếp chủ đề →",
+    "filterTop": "Top 10 của từng buổi",
+    "topRank": "Top {rank}",
+    "suggestOne": "AI gợi ý câu này",
+    "suggestingOne": "AI đang đọc…",
+    "groupAiHelp": "Lượt AI gợi ý mỗi nhóm",
+    "groupAiHelpHint": "Số lượt nhóm thuyết trình được nhờ AI gợi ý trong một buổi. Đặt 0 là tắt.",
+    "csvTopRank": "Hạng top 10",
+    "csvAiUse": "Mức dùng AI trong câu trả lời"
   },
   "participation": {
     "title": "Tham gia & chuyên cần",
@@ -1821,7 +1860,17 @@
     "earlierTitle": "Các khoá trước quan tâm nhất điều gì",
     "earlierHint": "Những câu hỏi về case này được các khoá trước quan tâm nhiều nhất. Hãy chuẩn bị trước để trả lời.",
     "earlierInterest": "{count, plural, =0 {} other {# quan tâm}}",
-    "earlierAll": "Xem toàn bộ câu hỏi và câu trả lời của case"
+    "earlierAll": "Xem toàn bộ câu hỏi và câu trả lời của case",
+    "audienceTitle": "Điểm lớp chấm cho nhóm bạn",
+    "audienceWaiting": "Lớp vẫn đang chấm.",
+    "audienceTooFew": "Chưa đủ 3 lượt chấm: chưa hiện điểm trung bình.",
+    "audienceDetails": "Xem chi tiết",
+    "topTitle": "Top 10 câu hỏi của từng buổi đã trình bày",
+    "topHint": "Những câu cả lớp quan tâm nhất về từng case đã trình bày, kèm câu trả lời hiện có.",
+    "topOpen": "Mở tường câu hỏi",
+    "aiUseEdited": "có tham khảo gợi ý AI",
+    "aiUseVerbatim": "câu trả lời của AI, nhóm đã duyệt",
+    "audienceNotScored": "Lớp không chấm buổi này trên app."
   },
   "studentBoard": {
     "yourGroup": "Nhóm của bạn: {group}",
@@ -1985,7 +2034,8 @@
       "discussionQuestions": "Câu hỏi thảo luận cho lớp sau",
       "caseAdditions": "Nên bổ sung vào case hoặc ghi chú giảng dạy",
       "faq": "Câu hỏi lớp nào cũng hỏi",
-      "bank": "Kho câu hỏi ({count} câu)"
+      "bank": "Kho câu hỏi ({count} câu)",
+      "top": "Top {count} câu hỏi"
     }
   },
   "deliverableHints": {

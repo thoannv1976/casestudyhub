@@ -27,6 +27,7 @@ import {
   projectTargetOf,
   votesOf,
   qaPolicyOfClass,
+  roomExtras,
 } from '@casestudyhub/core';
 import {
   redactForViewer,
@@ -132,6 +133,8 @@ export default async function SessionPage({
   const group = groups.find((candidate) => candidate.id === session.groupId);
   const presenters = members.filter((member) => member.groupId === session.groupId);
   const isPresenter = membership?.groupId === session.groupId;
+  // The top ten, the group's suggestions left, the class's averages.
+  const extras = await roomExtras(session, questions, { uid: user.uid, isPresenter });
 
   // The deck is the one thing the rest of the class may open, and only once
   // the session has started (see `classMayViewSubmission`). Read against the
@@ -377,12 +380,18 @@ export default async function SessionPage({
         initial={{
           session,
           questions: questions.map((question) =>
-            redactForViewer(question, { uid: user.uid, isStaff }),
+            redactForViewer(question, {
+              uid: user.uid,
+              isStaff,
+              isPresenter,
+              aiHelpOn: extras.aiHelp !== null,
+            }),
           ),
           myVotes,
           ownReview,
           isPresenter,
           askers: isStaff ? await sessionAskers(sessionId) : null,
+          ...extras,
         }}
       />
     </div>

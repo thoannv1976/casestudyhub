@@ -7,6 +7,7 @@ import {
   getOwnPeerReview,
   getSession,
   listSessionQuestions,
+  roomExtras,
   sessionAskers,
   votesOf,
 } from '@casestudyhub/core';
@@ -79,17 +80,23 @@ export async function GET(
       findMembership(session.classId, caller.uid),
       getOwnPeerReview(sessionId, caller.uid),
     ]);
+    const isPresenter = membership?.groupId === session.groupId;
+    // The top ten once the room is over, the group's suggestions left, and
+    // the class's averages once the group may read them.
+    const extras = await roomExtras(session, questions, { uid: caller.uid, isPresenter });
+    const aiHelpOn = extras.aiHelp !== null;
 
     return NextResponse.json({
       session,
       // Anonymity is applied here, not in the markup: the browser receives
       // only what this viewer is entitled to see.
       questions: questions.map((question) =>
-        redactForViewer(question, { uid: caller.uid, isStaff }),
+        redactForViewer(question, { uid: caller.uid, isStaff, isPresenter, aiHelpOn }),
       ),
       myVotes,
       ownReview,
-      isPresenter: membership?.groupId === session.groupId,
+      isPresenter,
+      ...extras,
       // Who has not asked yet, by name, for the staff only: the lecturer
       // reads it out while the room is still there to ask.
       askers: isStaff ? await sessionAskers(sessionId) : null,

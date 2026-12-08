@@ -1,6 +1,6 @@
 import { type NextRequest } from 'next/server';
 import { getTranslations } from 'next-intl/server';
-import { toCsv } from '@casestudyhub/shared';
+import { toCsv, topQuestionIds } from '@casestudyhub/shared';
 import {
   assertCanManageClass,
   getClassById,
@@ -45,6 +45,14 @@ export async function GET(request: NextRequest, context: { params: Promise<{ cla
         .map((session, index) => [session.id, index]),
     );
 
+    // Each presentation's top ten, ranked on every question it gathered.
+    const rankOf = new Map<string, number>();
+    for (const session of sessions) {
+      topQuestionIds(questions.filter((question) => question.sessionId === session.id)).forEach(
+        (id, index) => rankOf.set(id, index + 1),
+      );
+    }
+
     const shown = questions
       .filter((question) => !featuredOnly || question.featuredQuestion || question.featuredAnswer)
       .sort(
@@ -60,6 +68,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ cla
       [
         t('csvGroup'),
         t('csvCase'),
+        t('csvTopRank'),
         t('csvCategory'),
         t('csvUpvotes'),
         t('csvAskedBy'),
@@ -67,6 +76,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ cla
         t('csvQuestion'),
         t('csvFeaturedQuestion'),
         t('csvGroupAnswer'),
+        t('csvAiUse'),
         t('csvChannel'),
         t('csvAnsweredBy'),
         t('csvSuggestion'),
@@ -77,6 +87,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ cla
       ...shown.map((question) => [
         groupName.get(question.groupId) ?? question.groupId,
         question.caseStudyId ? (caseTitle.get(question.caseStudyId) ?? '') : '',
+        rankOf.get(question.id) ?? '',
         question.category,
         question.upvotes,
         question.askedByName,
@@ -84,6 +95,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ cla
         question.text,
         question.featuredQuestion ? 'x' : '',
         question.answeredByAi ? '' : (question.answerText ?? ''),
+        question.answerText && !question.answeredByAi ? (question.answerAiUse ?? 'none') : '',
         question.answerText && !question.answeredByAi ? (question.answerChannel ?? 'class') : '',
         question.answeredByAi ? '' : (question.answeredByName ?? ''),
         question.aiSuggestion?.text ?? (question.answeredByAi ? (question.answerText ?? '') : ''),

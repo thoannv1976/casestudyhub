@@ -45,6 +45,7 @@ export const AUDIT_ACTIONS = [
   'class.lecturer_added',
   'ai.assessment_requested',
   'ai.answers_generated',
+  'ai.answer_suggested',
   'ai.questions_suggested',
   'ai.questions_clustered',
   'ai.case_insight_drafted',

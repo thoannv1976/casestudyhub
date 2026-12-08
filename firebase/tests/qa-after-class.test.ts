@@ -187,19 +187,27 @@ describe('asking after the presentation', () => {
   });
 
   it('stays open for the days the lecturer allowed', async () => {
-    await saveQaSettings(lecturer, CLASS_ID, { afterClassQa: { askDays: 2, answerDays: 0 } });
+    await saveQaSettings(lecturer, CLASS_ID, {
+      afterClassQa: { askDays: 2, answerDays: 0, groupAiHelp: 20 },
+    });
     await endSession(S1, DAY);
     await expect(ask(audience, S1)).resolves.toBeTruthy();
   });
 
   it('closes once those days have passed', async () => {
-    await saveQaSettings(lecturer, CLASS_ID, { afterClassQa: { askDays: 2, answerDays: 0 } });
+    await saveQaSettings(lecturer, CLASS_ID, {
+      afterClassQa: { askDays: 2, answerDays: 0, groupAiHelp: 20 },
+    });
     await endSession(S1, 3 * DAY);
     await expect(ask(audience, S1)).rejects.toThrow(/questionsClosed/);
   });
 
   it('reads back the settings it saved, and defaults a class that never set them', async () => {
-    expect((await qaPolicyOfClass(CLASS_ID)).afterClassQa).toEqual({ askDays: 0, answerDays: 0 });
+    expect((await qaPolicyOfClass(CLASS_ID)).afterClassQa).toEqual({
+      askDays: 0,
+      answerDays: 0,
+      groupAiHelp: 20,
+    });
     await saveQaSettings(lecturer, CLASS_ID, {
       attendancePolicy: { questionWeight: 1, reviewWeight: 0, featuredBonus: 0 },
     });

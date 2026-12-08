@@ -1369,6 +1369,33 @@ test('the slides stay open after the presentation ends', async ({ page }) => {
   expect((await page.request.get(reportHref)).status()).toBe(403);
 });
 
+/**
+ * Plan 08/12/2026: once the presentation is over, the room keeps its top
+ * questions for the class, and the group reads what the class gave it - but
+ * never from fewer than three scores, which would give away who gave what.
+ */
+test('once the presentation is over, the class reads its top questions', async ({ page }) => {
+  await signIn(page, AUDIENCE.email, AUDIENCE.password);
+  await page.goto(`/en${sessionUrl}`);
+
+  const top = page.getByTestId('top-questions');
+  await expect(top).toBeVisible();
+  await expect(top).toContainText('outearns retail');
+  await expect(top).toContainText('Third-party seller services revenue');
+  // The class reads the questions; the averages are the group's alone.
+  await expect(page.getByTestId('audience-view')).toHaveCount(0);
+});
+
+test('the group is shown no average from a single score', async ({ page }) => {
+  await signIn(page, STUDENT.email, STUDENT.password);
+  await page.goto(`/en${sessionUrl}`);
+
+  const card = page.getByTestId('audience-view');
+  await expect(card).toBeVisible();
+  await expect(card).toContainText('Fewer than 3 classmates scored');
+  await expect(card).not.toContainText('82');
+});
+
 test('a student from another class cannot reach the room at all', async ({ page }) => {
   await signIn(page, ADMIN.email, ADMIN.password);
   await page.goto(`/en${sessionUrl}`);
@@ -1594,7 +1621,7 @@ test('a student sees nothing while the mark is still a draft', async ({ page }) 
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/classes\/.+/);
 
-  await expect(page.getByText('Your mark')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Your mark' })).toHaveCount(0);
 });
 
 test('a student cannot reach the marking screen or the endpoint behind it', async ({ page }) => {
@@ -1642,8 +1669,10 @@ test('the lecturer publishes, and the group sees the mark', async ({ page }) => 
   await expect(page.getByRole('heading', { name: 'Your mark' })).toBeVisible();
   // This student is the one who did not present, so they see 69, not 83.
   await expect(page.getByText('69', { exact: true })).toBeVisible();
-  // What the class gave the group, as an average only, once the mark is out.
-  await expect(page.getByTestId('audience-mean')).toContainText('The audience scored your group');
+  // One classmate scored the group: an average of one is that classmate's
+  // score, so neither the mark nor the class's card shows a number.
+  await expect(page.getByTestId('audience-mean')).toHaveCount(0);
+  await expect(page.getByTestId('own-audience')).toContainText('Fewer than 3 scores');
   await expect(page.getByText('Framework version 2026.1')).toBeVisible();
 });
 
@@ -1721,7 +1750,7 @@ test('a classmate cannot read somebody else\u2019s mark', async ({ page }) => {
   await page.waitForURL(/\/classes\/.+/);
 
   // In the class, in another group, with no assignment of their own: nothing.
-  await expect(page.getByText('Your mark')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Your mark' })).toHaveCount(0);
   await expect(page.getByText('Framework version')).toHaveCount(0);
 });
 
@@ -2221,6 +2250,73 @@ test('two students in the audience each ask their one question', async ({ page }
   await expect(page.getByText('2 questions', { exact: true })).toBeVisible();
 });
 
+test('the presenting group may ask the model for a suggestion; a classmate may not', async ({
+  page,
+}) => {
+  // In the project room the audience student's group is the one presenting.
+  await signIn(page, AUDIENCE.email, AUDIENCE.password);
+  await page.goto(`/en${projectSessionUrl}`);
+  await expect(page.getByTestId('ai-help-left')).toContainText('20 of 20');
+
+  const listed = await (await page.request.get(`/api${projectSessionUrl}/questions`)).json();
+  const asked = (listed.questions as { id: string; text: string }[]).find((question) =>
+    question.text.includes('acquisition cost doubles'),
+  )!;
+
+  // No model is configured here: the group is told so, and nothing is spent.
+  const tried = await page.request.post(`/api${projectSessionUrl}/questions`, {
+    data: { action: 'suggest', questionId: asked.id },
+  });
+  expect(tried.status()).toBe(422);
+  expect((await tried.json()).error.messageKey).toBe('errors.aiNotConfigured');
+  await page.reload();
+  await expect(page.getByTestId('ai-help-left')).toContainText('20 of 20');
+
+  // The answer box offers the model's help to the group.
+  const item = page.getByRole('listitem').filter({ hasText: 'acquisition cost doubles' });
+  await item.getByRole('button', { name: 'Record the answer' }).click();
+  await expect(item.getByRole('button', { name: 'AI suggestion' })).toBeVisible();
+
+  // A classmate is not the group being asked.
+  await signOut(page);
+  await signIn(page, STUDENT.email, LECTURER_SET_STUDENT_PASSWORD ?? STUDENT.password);
+  const refused = await page.request.post(`/api${projectSessionUrl}/questions`, {
+    data: { action: 'suggest', questionId: asked.id },
+  });
+  expect(refused.status()).toBe(403);
+  await page.goto(`/en${projectSessionUrl}`);
+  await expect(page.getByTestId('ai-help-left')).toHaveCount(0);
+});
+
+test('the lecturer answers on the wall as the lecturer, not for the group', async ({ page }) => {
+  await signIn(page, LECTURER.email, LECTURER.newPassword);
+  await page.goto(`/en${projectSessionUrl}`);
+
+  const item = page.getByRole('listitem').filter({ hasText: 'Which KPI tells you' });
+  await item.getByRole('button', { name: 'Answer as lecturer' }).click();
+  await item
+    .getByRole('textbox', { name: 'Answer as lecturer' })
+    .fill('Repeat purchases in the first month, read against the cost of each new buyer.');
+  await item.getByRole('button', { name: 'Save answer' }).click();
+
+  await expect(item).toContainText('Repeat purchases in the first month');
+  await expect(item).toContainText("in the lecturer's own words");
+
+  // Settled as the lecturer's: it does not stand in for the group's answer.
+  const listed = await (await page.request.get(`/api${projectSessionUrl}/questions`)).json();
+  const answered = (
+    listed.questions as {
+      text: string;
+      status: string;
+      finalSource?: string;
+      answerText?: string;
+    }[]
+  ).find((question) => question.text.includes('Which KPI tells you'))!;
+  expect(answered.finalSource).toBe('lecturer');
+  expect(answered.answerText).toBeUndefined();
+  expect(answered.status).not.toBe('answered');
+});
+
 test('a question that repeats one already asked is held back, and nothing is lost', async ({
   page,
 }) => {
@@ -2296,8 +2392,10 @@ test('the board names the students who still owe a question', async ({ page }) =
 
   // Both questions, with who asked them - staff see the names whatever the
   // class sees.
-  await expect(page.getByText('How does the pricing hold up')).toBeVisible();
-  await expect(page.getByText('Which KPI tells you the launch worked')).toBeVisible();
+  // The full list, below the top ten that repeats its heaviest questions.
+  const all = page.getByTestId('board-all');
+  await expect(all.getByText('How does the pricing hold up')).toBeVisible();
+  await expect(all.getByText('Which KPI tells you the launch worked')).toBeVisible();
   await expect(page.getByText(SEEDED_STUDENTS[0]!.fullName).first()).toBeVisible();
 
   // The model's two offers are here and say why they cannot run, rather than

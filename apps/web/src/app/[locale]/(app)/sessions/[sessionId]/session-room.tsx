@@ -5,8 +5,10 @@ import { useTranslations } from 'next-intl';
 import {
   answersDueAt,
   questionWindowOpen,
+  officialAnswer,
   questionsCloseAt,
   type AfterClassQa,
+  type AudienceView,
   type ClassQuestion,
   type PeerReview,
   type PresentationPolicy,
@@ -16,7 +18,7 @@ import type { SessionAskers } from '@casestudyhub/core';
 import { Badge, Card, CardTitle } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
 import { PeerReviewForm } from './peer-review';
-import { QuestionWall } from './question-wall';
+import { AnswerShown, QuestionWall } from './question-wall';
 import { SessionTimer } from './session-timer';
 
 /**
@@ -41,6 +43,14 @@ export interface RoomState {
   isPresenter: boolean;
   /** Staff only: who in the class has asked, and who has not. */
   askers?: SessionAskers | null;
+  /** Once the presentation is over: its most important questions, at most ten. */
+  topIds: string[];
+  /** The presenting group's suggestions from the model, when the class allows them. */
+  aiHelp: { limit: number; used: number } | null;
+  /** The class's scores as the presenting group may read them, once it may. */
+  audience: AudienceView | null;
+  /** Why the group sees what it sees of them, once the presentation is over. */
+  audienceState: 'shown' | 'scoringOpen' | 'tooFew' | 'notScored' | null;
 }
 
 export function SessionRoom({
@@ -78,6 +88,7 @@ export function SessionRoom({
   // Read once: the windows are dated in days, and the server decides anyway.
   const [now] = useState(() => Date.now());
   const tPeer = useTranslations('peerReview');
+  const tRubric = useTranslations('rubric');
 
   const [room, setRoom] = useState(initial);
 
@@ -93,6 +104,10 @@ export function SessionRoom({
       ownReview: body.ownReview ?? null,
       isPresenter: body.isPresenter ?? false,
       askers: body.askers ?? null,
+      topIds: body.topIds ?? [],
+      aiHelp: body.aiHelp ?? null,
+      audience: body.audience ?? null,
+      audienceState: body.audienceState ?? null,
     });
   }, [sessionId]);
 
@@ -201,6 +216,44 @@ export function SessionRoom({
         </Card>
       ) : null}
 
+      {isPresenter && session.status === 'completed' ? (
+        <Card tint="me" testId="audience-view">
+          <CardTitle>{tPeer('audienceTitle')}</CardTitle>
+          {room.audience ? (
+            <div className="mt-3 space-y-2 text-sm">
+              <p className="text-2xl font-semibold tabular-nums">
+                {room.audience.group} / {room.audience.outOf}
+              </p>
+              <p className="text-muted">{tPeer('audienceCount', { count: room.audience.count })}</p>
+              {room.audience.byCriterion.length > 0 ? (
+                <ul className="space-y-1">
+                  {room.audience.byCriterion.map((criterion) => (
+                    <li key={criterion.id} className="flex flex-wrap justify-between gap-2">
+                      <span>{tRubric(criterion.key.replace(/^rubric\./, ''))}</span>
+                      <span className="tabular-nums">
+                        {criterion.mean} / {criterion.maxPoints}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {room.audience.own !== null ? (
+                <p>{tPeer('audienceOwn', { score: room.audience.own })}</p>
+              ) : null}
+              <p className="text-muted text-xs">{tPeer('audienceNote')}</p>
+            </div>
+          ) : (
+            <p className="text-muted mt-2 text-sm">
+              {room.audienceState === 'scoringOpen'
+                ? tPeer('audienceWaiting')
+                : room.audienceState === 'notScored'
+                  ? tPeer('audienceNotScored')
+                  : tPeer('audienceTooFew')}
+            </p>
+          )}
+        </Card>
+      ) : null}
+
       <Card>
         <CardTitle icon="chat" tone="case">
           {tQuestions('title')}
@@ -220,10 +273,46 @@ export function SessionRoom({
             questionsCloseAt={questionsCloseAt(session, afterClassQa)}
             answersDueAt={answersDueAt(session, afterClassQa)}
             afterSession={session.status === 'completed'}
+            aiHelp={isPresenter ? room.aiHelp : null}
             onChanged={refresh}
           />
         </div>
       </Card>
+
+      {room.topIds.length > 0 ? (
+        <Card testId="top-questions">
+          <CardTitle icon="chat" tone="case">
+            {tQuestions('topTitle', { count: room.topIds.length })}
+          </CardTitle>
+          <p className="text-muted mt-2 text-sm">{tQuestions('topHint')}</p>
+          <div className="mt-4 space-y-4">
+            {room.topIds.map((id, index) => {
+              const question = room.questions.find((item) => item.id === id);
+              if (!question) return null;
+              return (
+                // Numbered rows rather than list items: the wall below holds the same
+                // questions, and one question is one list item on the page.
+                <div key={id} className="text-sm" data-testid="top-question">
+                  <p>
+                    <span className="mr-2 font-semibold tabular-nums">{index + 1}.</span>
+                    {question.text}
+                  </p>
+                  <p className="text-muted mt-1 text-xs">
+                    {tQuestions('interestLabel', {
+                      count: question.upvotes + question.interestLater,
+                    })}
+                  </p>
+                  {officialAnswer(question) ? (
+                    <AnswerShown question={question} />
+                  ) : (
+                    <p className="text-muted mt-1 text-xs">{tQuestions('notAnsweredYet')}</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      ) : null}
     </div>
   );
 }

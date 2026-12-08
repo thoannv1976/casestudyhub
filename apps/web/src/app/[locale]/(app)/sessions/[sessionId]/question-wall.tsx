@@ -37,6 +37,7 @@ export function QuestionWall({
   questionsCloseAt = null,
   answersDueAt = null,
   afterSession = false,
+  aiHelp = null,
   onChanged,
 }: {
   sessionId: string;
@@ -55,6 +56,8 @@ export function QuestionWall({
   answersDueAt?: string | null;
   /** The session has ended: the group now answers in writing, any question. */
   afterSession?: boolean;
+  /** The presenting group's suggestions from the model: the cap and how many are used. */
+  aiHelp?: { limit: number; used: number } | null;
   /** Asks the room to poll again, so every panel sees the same state. */
   onChanged: () => Promise<void>;
 }) {
@@ -77,9 +80,50 @@ export function QuestionWall({
   const [angle, setAngle] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  // The group (and the lecturer) work through the wall: what nobody has
+  // answered yet, the questions the class cares most about first.
+  const [onlyUnanswered, setOnlyUnanswered] = useState(false);
+  const [byInterest, setByInterest] = useState(false);
+
   const own = questions.find((question) => question.askedByUid === ownUid);
   const selectedCount = questions.filter((question) => question.status === 'selected').length;
   const voted = new Set(votes);
+  const answers = isPresenter || isStaff;
+  const interestOf = (question: ClassQuestion) => question.upvotes + question.interestLater;
+  const shown = questions
+    // The question being answered stays, so saving its answer - or the
+    // lecturer settling it meanwhile - does not take the draft away mid-word.
+    .filter((question) => question.id === answering || !onlyUnanswered || !officialAnswer(question))
+    .sort((a, b) => (byInterest ? interestOf(b) - interestOf(a) : 0));
+  const aiLeft = aiHelp ? Math.max(0, aiHelp.limit - aiHelp.used) : 0;
+
+  /** One question's suggestion from the model; the caller puts it in the answer box. */
+  async function suggest(questionId: string): Promise<string | null> {
+    setBusy(true);
+    setErrorKey(null);
+    try {
+      const response = await fetch(`/api/sessions/${sessionId}/questions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'suggest', questionId }),
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        text?: string;
+        error?: { messageKey?: string };
+      } | null;
+      if (!response.ok || !payload?.text) {
+        setErrorKey(payload?.error?.messageKey ?? 'errors.unexpected');
+        return null;
+      }
+      await onChanged();
+      return payload.text;
+    } catch {
+      setErrorKey('errors.unexpected');
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function send(body: Record<string, unknown>) {
     setBusy(true);
@@ -285,11 +329,45 @@ export function QuestionWall({
             : ''}
         </h3>
 
+        {questions.length > 1 ? (
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="h-6 w-6"
+                checked={byInterest}
+                onChange={(event) => setByInterest(event.target.checked)}
+                data-testid="sort-interest"
+              />
+              {t('sortInterest')}
+            </label>
+            {answers ? (
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="h-6 w-6"
+                  checked={onlyUnanswered}
+                  onChange={(event) => setOnlyUnanswered(event.target.checked)}
+                  data-testid="only-unanswered"
+                />
+                {t('onlyUnanswered')}
+              </label>
+            ) : null}
+          </div>
+        ) : null}
+        {isPresenter && aiHelp ? (
+          <p className="text-muted mt-2 text-xs" data-testid="ai-help-left">
+            {t('aiLeft', { left: aiLeft, limit: aiHelp.limit })}
+          </p>
+        ) : null}
+
         <ul className="mt-3 space-y-3">
           {questions.length === 0 ? (
             <li className="text-muted text-sm">{t('none')}</li>
+          ) : shown.length === 0 ? (
+            <li className="text-muted text-sm">{t('allAnswered')}</li>
           ) : (
-            questions.map((question) => {
+            shown.map((question) => {
               const asker = isStaff
                 ? question.askedByName
                 : question.anonymousToClass
@@ -358,30 +436,32 @@ export function QuestionWall({
                   ) : null}
                   {asker ? <p className="text-muted mt-1 text-xs">{asker}</p> : null}
 
-                  {(() => {
-                    const answer = officialAnswer(question);
-                    if (!answer) return null;
-                    return (
-                      <div className="border-brand-300 mt-3 border-l-2 pl-3">
-                        <p className="text-sm">{answer.text}</p>
-                        <p className="text-muted mt-1 text-xs">
-                          {answer.source === 'final'
-                            ? t('settledBy', { name: question.finalizedByName ?? '' })
-                            : answer.source === 'ai'
-                              ? `${question.answeredByName ?? ''} · ${t('byAi')}`
-                              : `${question.answeredByName ?? ''} · ${t(
-                                  answer.channel === 'app' ? 'inApp' : 'inClass',
-                                )}`}
-                          {question.featuredAnswer ? ` · ${t('featuredAnswer')}` : ''}
-                        </p>
-                      </div>
-                    );
-                  })()}
+                  <AnswerShown question={question} />
 
-                  {(isPresenter || isStaff) && question.status !== 'answered' ? (
+                  {/* An unsent suggestion, for those who answer: the group
+                      drafts from it, the lecturer settles from it. */}
+                  {answers && question.aiSuggestion && !question.finalAnswer ? (
+                    <div
+                      className="mt-3 rounded-lg border border-dashed border-[var(--border-subtle)] p-3"
+                      data-testid="ai-suggestion"
+                    >
+                      <p className="text-muted text-xs">
+                        {t('aiSuggestionTitle')}
+                        {question.aiSuggestion.groundedInCase ? '' : ` · ${t('aiNotGrounded')}`}
+                      </p>
+                      <p className="mt-1 text-sm">{question.aiSuggestion.text}</p>
+                    </div>
+                  ) : null}
+
+                  {/* The group answers what it has not answered yet; the
+                      lecturer answers anything not yet settled. */}
+                  {/* Once the lecturer has settled a question, the group's answer
+                      would be read by nobody: the settled one is shown. */}
+                  {(isPresenter && question.status !== 'answered' && !question.finalAnswer) ||
+                  (isStaff && !question.finalAnswer) ? (
                     <div className="mt-3 space-y-2">
                       <div className="flex flex-wrap gap-2">
-                        {afterSession ? null : (
+                        {afterSession || question.status === 'answered' ? null : (
                           <Button
                             variant="ghost"
                             disabled={busy}
@@ -396,44 +476,41 @@ export function QuestionWall({
                             {question.status === 'selected' ? t('deselect') : t('select')}
                           </Button>
                         )}
-                        {question.status === 'selected' || afterSession ? (
-                          <Button
-                            variant="ghost"
-                            disabled={busy}
-                            onClick={() =>
-                              setAnswering(answering === question.id ? null : question.id)
-                            }
-                          >
-                            {afterSession ? t('writeAnswer') : t('recordAnswer')}
-                          </Button>
-                        ) : null}
+                        <Button
+                          variant="ghost"
+                          disabled={busy}
+                          onClick={() =>
+                            setAnswering(answering === question.id ? null : question.id)
+                          }
+                        >
+                          {isStaff
+                            ? t('lecturerAnswer')
+                            : afterSession
+                              ? t('writeAnswer')
+                              : t('recordAnswer')}
+                        </Button>
                       </div>
 
                       {answering === question.id ? (
-                        <form
-                          onSubmit={async (event) => {
-                            event.preventDefault();
-                            const form = new FormData(event.currentTarget);
+                        <AnswerForm
+                          key={question.id}
+                          question={question}
+                          asLecturer={isStaff}
+                          busy={busy}
+                          // The lecturer is not capped; the group is, and the
+                          // button goes once its suggestions are spent.
+                          canSuggest={isStaff || aiLeft > 0}
+                          onSuggest={() => suggest(question.id)}
+                          onSubmit={async (answerText, fromSuggestion) => {
                             const ok = await send({
                               action: 'answer',
                               questionId: question.id,
-                              answerText: String(form.get('answerText') ?? ''),
+                              answerText,
+                              fromSuggestion,
                             });
                             if (ok) setAnswering(null);
                           }}
-                          className="space-y-2"
-                        >
-                          <Textarea
-                            name="answerText"
-                            required
-                            minLength={10}
-                            rows={3}
-                            aria-label={t('recordAnswer')}
-                          />
-                          <Button type="submit" disabled={busy}>
-                            {t('saveAnswer')}
-                          </Button>
-                        </form>
+                        />
                       ) : null}
                     </div>
                   ) : null}
@@ -444,6 +521,132 @@ export function QuestionWall({
         </ul>
       </div>
     </div>
+  );
+}
+
+/**
+ * The answer a reader is given, and whose it is - with how much of it came
+ * from the model, which every reader is told.
+ */
+export function AnswerShown({ question }: { question: ClassQuestion }) {
+  const t = useTranslations('questions');
+  const answer = officialAnswer(question);
+  if (!answer) return null;
+  const aiUse = answer.source === 'group' ? (question.answerAiUse ?? 'none') : 'none';
+  return (
+    <div className="border-brand-300 mt-3 border-l-2 pl-3">
+      <p className="text-sm whitespace-pre-line">{answer.text}</p>
+      <p className="text-muted mt-1 text-xs" data-testid="answer-byline">
+        {answer.source === 'final'
+          ? `${t('settledBy', { name: question.finalizedByName ?? '' })}${
+              question.finalSource === 'lecturer' ? ` · ${t('lecturerWords')}` : ''
+            }`
+          : answer.source === 'ai'
+            ? `${question.answeredByName ?? ''} · ${t('byAi')}`
+            : `${question.answeredByName ?? ''} · ${t(
+                answer.channel === 'app' ? 'inApp' : 'inClass',
+              )}`}
+        {aiUse === 'edited' ? ` · ${t('aiUseEdited')}` : ''}
+        {aiUse === 'verbatim' ? ` · ${t('aiUseVerbatim')}` : ''}
+        {question.featuredAnswer ? ` · ${t('featuredAnswer')}` : ''}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Writing one answer: the group's, or the lecturer's.
+ *
+ * The model's suggestion can be put in the box - a fresh one, or the one
+ * already beside the question - and edited there. Sent as it stands, the
+ * answer is recorded as the model's, approved by the group; reworded, as
+ * drafted from it. The server makes that call from the texts; the form only
+ * says the suggestion was used.
+ */
+function AnswerForm({
+  question,
+  asLecturer,
+  busy,
+  canSuggest,
+  onSuggest,
+  onSubmit,
+}: {
+  question: ClassQuestion;
+  asLecturer: boolean;
+  busy: boolean;
+  canSuggest: boolean;
+  onSuggest: () => Promise<string | null>;
+  onSubmit: (answerText: string, fromSuggestion: boolean) => Promise<void>;
+}) {
+  const t = useTranslations('questions');
+  const [text, setText] = useState('');
+  const [fromSuggestion, setFromSuggestion] = useState(false);
+  const [thinking, setThinking] = useState(false);
+
+  function takeSuggestion(suggestion: string) {
+    setText(suggestion);
+    setFromSuggestion(true);
+  }
+
+  return (
+    <form
+      onSubmit={async (event) => {
+        event.preventDefault();
+        await onSubmit(text, fromSuggestion);
+      }}
+      className="space-y-2"
+      data-testid="answer-form"
+    >
+      {asLecturer ? <p className="text-muted text-xs">{t('lecturerAnswerHint')}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        {canSuggest ? (
+          <Button
+            variant="ghost"
+            disabled={busy || thinking}
+            onClick={async () => {
+              setThinking(true);
+              try {
+                const suggestion = await onSuggest();
+                if (suggestion) takeSuggestion(suggestion);
+              } finally {
+                setThinking(false);
+              }
+            }}
+          >
+            {thinking ? t('aiSuggesting') : t('aiSuggest')}
+          </Button>
+        ) : null}
+        {question.aiSuggestion ? (
+          <Button
+            variant="ghost"
+            disabled={busy || thinking}
+            onClick={() => takeSuggestion(question.aiSuggestion!.text)}
+          >
+            {t('aiUseExisting')}
+          </Button>
+        ) : null}
+      </div>
+      {fromSuggestion ? (
+        <p className="text-xs text-[var(--tone-warning-fg)]" data-testid="ai-draft-note">
+          {asLecturer ? t('aiDraftNoteLecturer') : t('aiDraftNote')}
+        </p>
+      ) : null}
+      <Textarea
+        name="answerText"
+        required
+        minLength={10}
+        maxLength={4000}
+        rows={4}
+        value={text}
+        // While the model writes, the box waits: what it brings replaces it.
+        readOnly={thinking}
+        onChange={(event) => setText(event.target.value)}
+        aria-label={asLecturer ? t('lecturerAnswer') : t('recordAnswer')}
+      />
+      <Button type="submit" disabled={busy || thinking}>
+        {t('saveAnswer')}
+      </Button>
+    </form>
   );
 }
 

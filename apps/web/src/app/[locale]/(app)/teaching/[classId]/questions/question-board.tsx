@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import {
   duplicateCounts,
   questionImportance,
+  topQuestionIds,
   type ClassQuestion,
   type QuestionClusterSet,
 } from '@casestudyhub/shared';
@@ -123,6 +124,33 @@ export function QuestionBoard({
         )}
       </section>
 
+      {questions.length > 0 ? (
+        <section className="space-y-3" data-testid="board-top">
+          <h2 className="text-sm font-semibold">
+            {tQuestions('topTitle', { count: Math.min(questions.length, 10) })}
+          </h2>
+          <div className="space-y-1 text-sm">
+            {topQuestionIds(questions).map((id, index) => {
+              const question = byId.get(id)!;
+              return (
+                // Rows, not list items: the full list below holds the same questions.
+                <p key={id}>
+                  <span className="mr-2 font-semibold tabular-nums">{index + 1}.</span>
+                  {question.text}
+                  <span className="text-muted ml-2 text-xs">
+                    {t('weight', {
+                      weight: importance(question),
+                      interest: question.upvotes + question.interestLater,
+                      repeats: repeats.get(question.id) ?? 0,
+                    })}
+                  </span>
+                </p>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
       <section className="space-y-3">
         <h2 className="text-sm font-semibold">{tAi('title')}</h2>
         {aiAvailable ? (
@@ -183,7 +211,7 @@ export function QuestionBoard({
         ) : null}
       </section>
 
-      <section className="space-y-3">
+      <section className="space-y-3" data-testid="board-all">
         <h2 className="text-sm font-semibold">{t('allTitle')}</h2>
         {questions.length === 0 ? (
           <p className="text-muted text-sm">{t('none')}</p>
@@ -231,6 +259,11 @@ export function QuestionBoard({
                       {question.answeredByAi
                         ? t('answeredByModel', { model: question.answeredByName ?? '' })
                         : t('answeredByStudent', { name: question.answeredByName ?? '' })}
+                      {question.answerAiUse === 'edited'
+                        ? ` · ${tQuestions('aiUseEdited')}`
+                        : question.answerAiUse === 'verbatim'
+                          ? ` · ${tQuestions('aiUseVerbatim')}`
+                          : ''}
                       {question.answeredByAi && question.aiGroundedInCase === false
                         ? ` · ${t('notInSources')}`
                         : ''}

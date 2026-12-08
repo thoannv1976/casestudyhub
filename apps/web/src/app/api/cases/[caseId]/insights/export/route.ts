@@ -138,6 +138,19 @@ export async function GET(request: NextRequest, context: { params: Promise<{ cas
       new TableCell({
         children: [new Paragraph({ children: [new TextRun({ text, bold: true })] })],
       });
+    // The ten questions every cohort so far most wanted answered, before the
+    // whole bank: the rows arrive heaviest first.
+    if (rows.length > 0) {
+      body.push(
+        heading(t('top', { count: Math.min(rows.length, 10) })),
+        ...rows.slice(0, 10).flatMap((row, index) => [
+          new Paragraph({
+            children: [new TextRun({ text: `${index + 1}. ${row.question}`, bold: true })],
+          }),
+          ...(row.answer ? [new Paragraph({ text: row.answer })] : []),
+        ]),
+      );
+    }
     body.push(
       heading(t('bank', { count: rows.length })),
       new Table({

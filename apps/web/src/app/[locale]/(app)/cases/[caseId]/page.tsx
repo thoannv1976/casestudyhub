@@ -11,7 +11,7 @@ import {
   listCaseQuestions,
   listCaseVersions,
 } from '@casestudyhub/core';
-import { officialAnswer } from '@casestudyhub/shared';
+import { officialAnswer, TOP_QUESTIONS } from '@casestudyhub/shared';
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
 import { Badge, Card, CardTitle } from '@/components/ui/card';
 import { Alert } from '@/components/ui/form';
@@ -182,6 +182,35 @@ export default async function CaseKnowledgePage({
         </Card>
       )}
 
+      {questions.length > TOP_QUESTIONS ? (
+        // The bank is ranked already; the first ten are what every cohort
+        // so far most wanted answered, read before the whole list.
+        <Card tint="case" testId="case-top-questions">
+          <CardTitle icon="chat" tone="case">
+            {t('topTitle')}
+          </CardTitle>
+          <p className="text-muted mt-2 text-sm">{t('topHint')}</p>
+          <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm">
+            {questions.slice(0, TOP_QUESTIONS).map((question) => {
+              const answer = officialAnswer(question);
+              return (
+                <li key={question.id}>
+                  <p>{question.text}</p>
+                  <p className="text-muted text-xs">
+                    {tQuestions('interestLabel', {
+                      count: question.upvotes + question.interestLater,
+                    })}
+                  </p>
+                  {answer ? (
+                    <p className="border-brand-300 mt-1 border-l-2 pl-3">{answer.text}</p>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+        </Card>
+      ) : null}
+
       <ul className="space-y-3">
         {questions.length === 0 ? (
           <li className="text-muted text-sm">{t('empty')}</li>
@@ -200,6 +229,12 @@ export default async function CaseKnowledgePage({
                     <Badge tone="brand">
                       {answer.channel === 'app' ? t('answeredInApp') : t('answeredInRoom')}
                     </Badge>
+                  ) : null}
+                  {answer?.source === 'group' && question.answerAiUse === 'edited' ? (
+                    <Badge tone="warning">{tQuestions('aiUseEdited')}</Badge>
+                  ) : null}
+                  {answer?.source === 'group' && question.answerAiUse === 'verbatim' ? (
+                    <Badge tone="warning">{tQuestions('aiUseVerbatim')}</Badge>
                   ) : null}
                   {question.featuredQuestion ? (
                     <Badge tone="accent">{tQuestions('featuredQuestion')}</Badge>

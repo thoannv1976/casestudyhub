@@ -3,10 +3,11 @@ import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import {
   listCaseQuestions,
+  listClassQuestions,
+  audienceFor,
   choosableCases,
   classParticipation,
   findSessionForAssignment,
-  listPeerReviews,
   findMembership,
   getCase,
   getPolicy,
@@ -24,7 +25,13 @@ import {
   volunteering,
 } from '@casestudyhub/core';
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
-import { summariseQuickReviews, trimmedMean } from '@casestudyhub/shared';
+import {
+  officialAnswer,
+  rankByImportance,
+  redactForViewer,
+  TOP_QUESTIONS,
+  type AudienceView,
+} from '@casestudyhub/shared';
 import { Badge, Card, CardTitle } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
 import { CasePicker } from './case-picker';
@@ -126,7 +133,7 @@ export default async function StudentClassPage({
         policy,
         // What earlier classes most wanted to know about this case, heaviest
         // first: the questions this group should expect, to prepare for.
-        earlier: bank.filter((question) => question.classId !== classId).slice(0, 5),
+        earlier: bank.filter((question) => question.classId !== classId).slice(0, TOP_QUESTIONS),
         // The server decides whether the window has closed, so every viewer
         // sees the same answer whatever their device clock says.
         overdue: lateAtServerTime(assignment),
@@ -163,35 +170,49 @@ export default async function StudentClassPage({
   // version their assignment froze, while the weighting behind a published
   // mark is whatever that mark was computed under.
   /**
-   * What the class gave the group, shown to the group once its mark is
-   * published (plan 06/12/2026, decision 4): the average only, never who gave
-   * what. Worked out here, on the server, so no single score reaches a page.
+   * What the class gave the group, shown to the group once the presentation
+   * is over and scoring is closed (plan 08/12/2026, which brought it forward
+   * from the published mark): averages only, never who gave what, nothing
+   * below three scores. Worked out here, on the server, so no single score
+   * reaches a page.
    */
-  async function audienceOf(
-    assignmentId: string,
-    policy: Awaited<ReturnType<typeof policyOfAssignment>>,
-  ): Promise<{ group: string; outOf: number; count: number; own: string | null } | null> {
+  async function audienceOf(assignmentId: string): Promise<AudienceView | null> {
     const session = await findSessionForAssignment(assignmentId);
-    if (!session) return null;
-    const reviews = await listPeerReviews(session.id);
-    if (reviews.length === 0) return null;
-    if (session.audienceScoring === 'quick') {
-      const summary = summariseQuickReviews(reviews, [user.uid]);
-      const own = summary.members[user.uid];
-      return {
-        group: summary.group.trimmedMean.toFixed(1),
-        outOf: 10,
-        count: summary.group.count,
-        own: own && own.count > 0 ? own.trimmedMean.toFixed(1) : null,
-      };
-    }
-    return {
-      group: trimmedMean(reviews.map((review) => review.total)).toFixed(1),
-      outOf: policy.rubric.criteria.reduce((sum, criterion) => sum + criterion.maxPoints, 0),
-      count: reviews.length,
-      own: null,
-    };
+    return session ? (await audienceFor(session, user.uid)).audience : null;
   }
+
+  // Every presentation that is over: the class's averages for the student's
+  // own group, and the ten questions the class most wanted answered in each.
+  const completed = sessions.filter((session) => session.status === 'completed');
+  const caseTitles = new Map(
+    await Promise.all(
+      [...new Set(completed.map((session) => session.caseStudyId).filter(Boolean))].map(
+        async (caseId) => [caseId!, (await getCase(caseId!))?.title ?? caseId!] as const,
+      ),
+    ),
+  );
+  const subjectOf = (session: (typeof completed)[number]) =>
+    session.caseStudyId
+      ? (caseTitles.get(session.caseStudyId) ?? session.caseStudyId)
+      : tProject('subject');
+  const ownScores = membership
+    ? await Promise.all(
+        completed
+          .filter((session) => session.groupId === membership.groupId)
+          .map(async (session) => ({ session, ...(await audienceFor(session, user.uid)) })),
+      )
+    : [];
+  const classQuestions = completed.length > 0 ? await listClassQuestions(classId) : [];
+  const topBySession = completed
+    .map((session) => ({
+      session,
+      // Ranked on the full questions, then each redacted for this student:
+      // the asker's name stays hidden as it is on the wall.
+      top: rankByImportance(classQuestions.filter((question) => question.sessionId === session.id))
+        .slice(0, TOP_QUESTIONS)
+        .map((question) => redactForViewer(question, { uid: user.uid, isStaff: false })),
+    }))
+    .filter((row) => row.top.length > 0);
 
   const marks = await Promise.all(
     cards
@@ -201,7 +222,7 @@ export default async function StudentClassPage({
         title: card.caseStudy?.title ?? card.assignment.caseStudyId,
         grade: card.grade,
         policy: await getPolicy(card.grade!.policyId, card.grade!.policyVersion),
-        audience: await audienceOf(card.assignment.id, card.policy),
+        audience: await audienceOf(card.assignment.id),
       })),
   );
 
@@ -433,6 +454,97 @@ export default async function StudentClassPage({
                 ) : null}
               </>
             )}
+          </div>
+        </Card>
+      ) : null}
+
+      {ownScores.length > 0 ? (
+        <Card tint="me" testId="own-audience">
+          <CardTitle>{tPage('audienceTitle')}</CardTitle>
+          <ul className="mt-3 space-y-3 text-sm">
+            {ownScores.map(({ session, audience, audienceState }) => (
+              <li key={session.id}>
+                <p className="font-medium">{subjectOf(session)}</p>
+                {audience ? (
+                  <p data-testid="own-audience-score">
+                    {tGrading('audienceGroup', {
+                      score: audience.group,
+                      outOf: audience.outOf,
+                      count: audience.count,
+                    })}
+                    {audience.own !== null
+                      ? ` ${tGrading('audienceOwn', { score: audience.own })}`
+                      : ''}
+                  </p>
+                ) : (
+                  <p className="text-muted">
+                    {audienceState === 'scoringOpen'
+                      ? tPage('audienceWaiting')
+                      : audienceState === 'notScored'
+                        ? tPage('audienceNotScored')
+                        : tPage('audienceTooFew')}
+                  </p>
+                )}
+                <Link
+                  href={`/sessions/${session.id}`}
+                  className="text-brand-600 dark:text-brand-300 text-xs font-medium underline"
+                >
+                  {tPage('audienceDetails')}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="text-muted mt-3 text-xs">{tGrading('audienceNote')}</p>
+        </Card>
+      ) : null}
+
+      {topBySession.length > 0 ? (
+        <Card tint="case" testId="class-top-questions">
+          <CardTitle icon="chat" tone="case">
+            {tPage('topTitle')}
+          </CardTitle>
+          <p className="text-muted mt-2 text-sm">{tPage('topHint')}</p>
+          <div className="mt-4 space-y-3">
+            {topBySession.map(({ session, top }) => (
+              <details key={session.id} className="surface-card rounded-xl p-4">
+                <summary className="cursor-pointer text-sm">
+                  <span className="font-semibold">{groupNameOf(session.groupId)}</span>
+                  <span className="ml-2">{subjectOf(session)}</span>
+                </summary>
+                <ol className="mt-3 list-decimal space-y-3 pl-5 text-sm">
+                  {top.map((question) => {
+                    const answer = officialAnswer(question);
+                    return (
+                      <li key={question.id}>
+                        <p>{question.text}</p>
+                        <p className="text-muted text-xs">
+                          {tPage('earlierInterest', {
+                            count: question.upvotes + question.interestLater,
+                          })}
+                        </p>
+                        {answer ? (
+                          <p className="border-brand-300 mt-1 border-l-2 pl-3">
+                            {answer.text}
+                            {answer.source === 'group' && question.answerAiUse === 'edited'
+                              ? ` (${tPage('aiUseEdited')})`
+                              : ''}
+                            {answer.source === 'group' && question.answerAiUse === 'verbatim'
+                              ? ` (${tPage('aiUseVerbatim')})`
+                              : ''}
+                          </p>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ol>
+                <Link
+                  href={`/sessions/${session.id}`}
+                  className="text-brand-600 dark:text-brand-300 mt-3 inline-block text-xs font-medium underline"
+                >
+                  {tPage('topOpen')}
+                </Link>
+              </details>
+            ))}
           </div>
         </Card>
       ) : null}
