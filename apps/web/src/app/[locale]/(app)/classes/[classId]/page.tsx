@@ -322,6 +322,7 @@ export default async function StudentClassPage({
                 submissionDeadline={card.assignment.submissionDeadline}
                 canSubmit={user.role === 'student'}
                 overdue={card.overdue}
+                slidesRange={card.policy.slides}
               />
               {card.earlier.length > 0 ? (
                 <div

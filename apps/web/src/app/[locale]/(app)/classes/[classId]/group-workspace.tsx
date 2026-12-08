@@ -3,15 +3,31 @@
 import { useRef, useState } from 'react';
 import { useFormatter, useTranslations } from 'next-intl';
 import {
+  acceptAttribute,
   acceptsFile,
   acceptsLink,
+  areSiblings,
+  extensionOf,
   isPowerPoint,
+  itemForExtension,
+  pdfPageCount,
+  precheckUpload,
+  slidesLookWrong,
+  SLIDES_DELIVERABLE_ID,
+  uploadExtensions,
   type Deliverable,
   type Submission,
 } from '@casestudyhub/shared';
 import { useRouter } from '@/i18n/navigation';
 import { Alert, Button, Input } from '@/components/ui/form';
 import { Badge } from '@/components/ui/card';
+
+/** A file's SHA-256, as the server records it, to recognise the same file. */
+async function sha256Hex(bytes: Uint8Array<ArrayBuffer>): Promise<string | null> {
+  if (!globalThis.crypto?.subtle) return null;
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
 
 /** Deadlines are read to the minute, so they are shown to the minute. */
 const WHEN = { dateStyle: 'short', timeStyle: 'short' } as const;
@@ -48,6 +64,7 @@ export function GroupWorkspace({
   submissionDeadline,
   canSubmit,
   overdue,
+  slidesRange = null,
 }: {
   /** The assignment, or the class project's target for this group. */
   targetId: string;
@@ -64,31 +81,95 @@ export function GroupWorkspace({
    * same answer has to hold for every viewer of this page.
    */
   overdue: boolean;
+  /** How many slides the framework asks for, to warn about a PDF that is not the deck. */
+  slidesRange?: { min: number; max: number } | null;
 }) {
   const t = useTranslations('workspace');
   const format = useFormatter();
   const tDeliverables = useTranslations('deliverables');
   const tError = useTranslations();
+  const tHints = useTranslations('deliverableHints');
   const router = useRouter();
-  const [errorKey, setErrorKey] = useState<string | null>(null);
-  const [errorDetail, setErrorDetail] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  // Everything a hand-in says is said inside the item it is about: which item
+  // refused a file was the one thing a student could not tell before.
+  const [itemError, setItemError] = useState<{ deliverableId: string; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ deliverableId: string; text: string } | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const busy = busyId !== null;
+  // A file chosen and not yet sent: the student confirms which item it is for.
+  const [pending, setPending] = useState<{
+    deliverableId: string;
+    file: File;
+    warnings: string[];
+  } | null>(null);
   const inputs = useRef<Record<string, HTMLInputElement | null>>({});
+  const choiceSeq = useRef(0);
+  // Unique per work area: a group with two cases has two "slides" items on one
+  // page, and a label must open the input of its own.
+  const inputIdOf = (deliverableId: string) => `submit-${targetId}-${deliverableId}`;
 
   const deadline = new Date(submissionDeadline);
+
+  const hintKeyOf = (deliverable: Pick<Deliverable, 'key'>) =>
+    deliverable.key.replace('deliverables.', '');
+  const labelOf = (deliverable: Pick<Deliverable, 'key'>) => tDeliverables(hintKeyOf(deliverable));
+
+  /** What an item takes, in the words a student checks a file name against. */
+  const acceptsText = (deliverable: Deliverable) => {
+    const extensions = uploadExtensions(deliverable.formats).join(', ');
+    if (!acceptsLink(deliverable.formats)) return extensions;
+    return extensions ? t('acceptsOrLink', { extensions }) : t('acceptsLinkOnly');
+  };
+
+  /**
+   * The sentence for a file this item does not take, and where it would go.
+   * Only the item's own other form ("slides-pdf" for "slides-source") is named
+   * as *the* place: anything else is a list of where such a file is taken,
+   * because the extension alone cannot say which of those the student meant.
+   */
+  const wrongTypeText = (deliverable: Deliverable, extension: string) => {
+    const sibling = extension ? itemForExtension(deliverables, extension, deliverable.id) : null;
+    const elsewhere = extension
+      ? deliverables.filter(
+          (other) =>
+            other.id !== deliverable.id && uploadExtensions(other.formats).includes(extension),
+        )
+      : [];
+    return [
+      t('wrongType', {
+        item: labelOf(deliverable),
+        accepts: acceptsText(deliverable),
+        extension: extension || 'none',
+      }),
+      sibling && areSiblings(sibling.id, deliverable.id)
+        ? t('wrongTypeTry', { extension, other: labelOf(sibling) })
+        : elsewhere.length > 0
+          ? t('wrongTypeWhere', {
+              extension,
+              items: elsewhere
+                .slice(0, 3)
+                .map((other) => `“${labelOf(other)}”`)
+                .join(', '),
+            })
+          : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  };
 
   /**
    * A link and a file take the same road: one endpoint, one version counter,
    * one late flag. Only what is in the body differs.
    */
-  async function send(deliverableId: string, body: FormData) {
-    setBusy(true);
-    setErrorKey(null);
-    setErrorDetail(null);
+  async function send(deliverable: Deliverable, body: FormData, fileName?: string) {
+    setBusyId(deliverable.id);
+    setItemError(null);
     setNotice(null);
+    // Whatever was waiting to be confirmed is settled by this hand-in - a link
+    // sent for the item must not leave a file behind ready to replace it.
+    setPending(null);
     try {
-      body.set('deliverableId', deliverableId);
+      body.set('deliverableId', deliverable.id);
 
       const response = await fetch(`/api/assignments/${targetId}/submissions`, {
         method: 'POST',
@@ -98,36 +179,115 @@ export function GroupWorkspace({
 
       if (!response.ok) {
         const error = payload?.error;
-        setErrorKey(error?.messageKey ?? 'errors.unexpected');
-        setErrorDetail(
-          error?.details ? Object.values(error.details).filter(Boolean).join(' · ') : null,
-        );
+        const key: string =
+          error?.messageKey ??
+          (response.status === 413 ? 'errors.fileTooLarge' : 'errors.unexpected');
+        const extension = fileName ? extensionOf(fileName) : '';
+        setItemError({
+          deliverableId: deliverable.id,
+          text:
+            key !== 'errors.fileFormatRejected'
+              ? tError(key, error?.details ?? {})
+              : uploadExtensions(deliverable.formats).includes(extension)
+                ? // The name is right and the server still said no: the
+                  // browser called it something else, and the bytes did not
+                  // say otherwise. Not "you chose the wrong kind of file".
+                  t('typeNotRecognised', { extension })
+                : wrongTypeText(deliverable, extension),
+        });
         return;
       }
 
       const version = payload?.submission?.versionNumber ?? 1;
-      setNotice(
-        payload?.submission?.isLate ? t('submittedLate', { version }) : t('submitted', { version }),
-      );
-      const input = inputs.current[deliverableId];
-      if (input) input.value = '';
+      setNotice({
+        deliverableId: deliverable.id,
+        text: payload?.submission?.isLate
+          ? t('submittedLate', { version })
+          : t('submitted', { version }),
+      });
       router.refresh();
+    } catch {
+      // The network failed: said under the item, so the student knows to try
+      // again rather than wondering whether it went.
+      setItemError({ deliverableId: deliverable.id, text: tError('errors.unexpected') });
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   }
 
-  async function upload(deliverableId: string, file: File) {
-    const body = new FormData();
-    body.set('file', file);
-    await send(deliverableId, body);
+  /**
+   * A file was chosen. Checked here first - a file this item cannot take never
+   * leaves the device - then held for the student to confirm, with anything
+   * that suggests it is the wrong file said before it is sent, not after.
+   */
+  async function choose(deliverable: Deliverable, file: File) {
+    // Only the latest choice may finish: reading a large PDF takes a moment,
+    // and a file the student has already replaced must not come back.
+    const mine = ++choiceSeq.current;
+    setItemError(null);
+    setNotice(null);
+    setPending(null);
+
+    const problem = precheckUpload(file, deliverable);
+    if (problem) {
+      setItemError({
+        deliverableId: deliverable.id,
+        text:
+          problem.reason === 'wrongType'
+            ? wrongTypeText(deliverable, problem.extension)
+            : problem.reason === 'tooLarge'
+              ? t('tooLarge', { item: labelOf(deliverable), maxMb: problem.maxMb })
+              : tError('errors.fileEmpty'),
+      });
+      return;
+    }
+
+    const warnings: string[] = [];
+    // Both checks below only add a warning; if reading the file fails, the
+    // file is still offered for confirmation without them.
+    try {
+      const bytes = file.size <= 30 * 1024 * 1024 ? new Uint8Array(await file.arrayBuffer()) : null;
+      const fingerprint = bytes ? await sha256Hex(bytes) : null;
+
+      // The same file is already the current version of another item: the
+      // same fingerprint, or - for a file handed in before fingerprints were
+      // kept - the same extension and the same size to the byte.
+      for (const other of deliverables) {
+        if (other.id === deliverable.id) continue;
+        const held = versionsOf(other.id)[0];
+        if (!held || held.externalUrl) continue;
+        const same =
+          held.sha256 && fingerprint
+            ? held.sha256 === fingerprint
+            : held.sizeBytes === file.size && extensionOf(held.fileName) === extensionOf(file.name);
+        if (same) warnings.push(t('sameFileAs', { other: labelOf(other) }));
+      }
+
+      // A "slides" PDF with the page count of something else.
+      if (bytes && deliverable.id === SLIDES_DELIVERABLE_ID && extensionOf(file.name) === '.pdf') {
+        const pages = pdfPageCount(bytes);
+        if (slidesRange && slidesLookWrong(pages, slidesRange)) {
+          warnings.push(t('slidesPages', { pages, min: slidesRange.min, max: slidesRange.max }));
+        }
+      }
+    } catch {
+      // A warning is a courtesy; its absence never blocks a hand-in.
+    }
+
+    if (mine !== choiceSeq.current) return;
+    setPending({ deliverableId: deliverable.id, file, warnings });
   }
 
-  async function submitUrl(deliverableId: string, url: string) {
+  async function submitUrl(deliverable: Deliverable, url: string) {
     const body = new FormData();
     body.set('url', url);
-    await send(deliverableId, body);
+    await send(deliverable, body);
   }
+
+  const sizeText = (bytes: number) =>
+    bytes >= 1024 * 1024
+      ? `${format.number(bytes / (1024 * 1024), { maximumFractionDigits: 1 })} MB`
+      : `${format.number(Math.max(1, Math.round(bytes / 1024)))} KB`;
 
   const placeholderOf = (deliverable: Deliverable) => {
     const key = LINK_PLACEHOLDER_KEYS[deliverable.id];
@@ -149,14 +309,6 @@ export function GroupWorkspace({
 
   return (
     <div className="space-y-6">
-      {errorKey ? (
-        <Alert tone="error">
-          {tError(errorKey)}
-          {errorDetail ? ` (${errorDetail})` : ''}
-        </Alert>
-      ) : null}
-      {notice ? <Alert tone="success">{notice}</Alert> : null}
-
       <dl className="grid gap-3 text-sm sm:grid-cols-3">
         <div>
           <dt className="text-muted">{subjectLabel}</dt>
@@ -212,15 +364,20 @@ export function GroupWorkspace({
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold">
-                    {tDeliverables(deliverable.key.replace('deliverables.', ''))}
+                    {labelOf(deliverable)}
                     {deliverable.required ? (
                       <span className="ml-1 text-red-600 dark:text-red-400" aria-hidden="true">
                         *
                       </span>
                     ) : null}
                   </h3>
-                  <p className="text-muted mt-1 text-xs">
-                    {deliverable.formats.map((item) => t(`formatNames.${item}`)).join(' / ')}
+                  {/* By the item's label, not its id: the draw framework reuses
+                      "slides-pdf" for a deck that may be a PPTX or a link. */}
+                  {tHints.has(hintKeyOf(deliverable)) ? (
+                    <p className="mt-1 text-sm">{tHints(hintKeyOf(deliverable))}</p>
+                  ) : null}
+                  <p className="text-muted mt-1 text-xs" data-testid="accepts">
+                    {t('accepts', { list: acceptsText(deliverable) })}
                   </p>
                   {/* Said where the choice is made, not afterwards: a .pptx is
                       stored fine, but only its words can be read back. */}
@@ -278,7 +435,7 @@ export function GroupWorkspace({
                     event.preventDefault();
                     const field = new FormData(event.currentTarget).get('url');
                     if (typeof field === 'string' && field.trim()) {
-                      void submitUrl(deliverable.id, field.trim());
+                      void submitUrl(deliverable, field.trim());
                       event.currentTarget.reset();
                     }
                   }}
@@ -288,9 +445,7 @@ export function GroupWorkspace({
                     type="url"
                     required
                     placeholder={placeholderOf(deliverable)}
-                    aria-label={t('linkFor', {
-                      deliverable: tDeliverables(deliverable.key.replace('deliverables.', '')),
-                    })}
+                    aria-label={t('linkFor', { deliverable: labelOf(deliverable) })}
                     className="flex-1"
                   />
                   <Button type="submit" disabled={busy}>
@@ -311,28 +466,91 @@ export function GroupWorkspace({
                     ref={(element) => {
                       inputs.current[deliverable.id] = element;
                     }}
-                    id={`submit-${deliverable.id}`}
+                    id={inputIdOf(deliverable.id)}
                     type="file"
+                    accept={acceptAttribute(deliverable.formats)}
                     disabled={busy}
-                    aria-label={t('uploadFor', {
-                      deliverable: tDeliverables(deliverable.key.replace('deliverables.', '')),
-                    })}
+                    aria-label={t('uploadFor', { deliverable: labelOf(deliverable) })}
                     onChange={(event) => {
                       const file = event.target.files?.[0];
-                      if (file) void upload(deliverable.id, file);
+                      // Emptied at once, so choosing the same file again -
+                      // after a refusal, or after "choose another" - still
+                      // counts as a choice.
+                      event.target.value = '';
+                      if (file) void choose(deliverable, file);
                     }}
                     className="peer sr-only"
                   />
                   <label
-                    htmlFor={`submit-${deliverable.id}`}
+                    htmlFor={inputIdOf(deliverable.id)}
                     aria-hidden="true"
                     className="bg-brand-600 hover:bg-brand-700 peer-focus-visible:outline-accent-500 inline-flex cursor-pointer items-center rounded-lg px-3 py-1.5 text-sm font-medium text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
                   >
                     {current ? t('chooseNewFile') : t('chooseFile')}
                   </label>
                   <span className="text-muted text-xs">
-                    {busy ? t('uploading') : t('fileHint')}
+                    {busyId === deliverable.id ? t('uploading') : t('fileHint')}
                   </span>
+                </div>
+              ) : null}
+
+              {pending?.deliverableId === deliverable.id ? (
+                <div
+                  className="mt-3 rounded-lg border-2 border-[var(--tint-case-edge)] bg-[var(--tint-case-bg)] p-3"
+                  data-testid="confirm-upload"
+                >
+                  <p className="text-sm">
+                    {t.rich('confirm', {
+                      file: pending.file.name,
+                      size: sizeText(pending.file.size),
+                      item: labelOf(deliverable),
+                      strong: (chunks) => <strong>{chunks}</strong>,
+                    })}
+                  </p>
+                  {pending.warnings.map((warning) => (
+                    <p
+                      key={warning}
+                      className="mt-2 rounded-md bg-[var(--tone-warning-bg)] px-2 py-1 text-sm text-[var(--tone-warning-fg)]"
+                      data-testid="upload-warning"
+                    >
+                      {warning}
+                    </p>
+                  ))}
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button
+                      disabled={busy}
+                      onClick={() => {
+                        const file = pending.file;
+                        setPending(null);
+                        const body = new FormData();
+                        body.set('file', file);
+                        void send(deliverable, body, file.name);
+                      }}
+                    >
+                      {t('confirmSend')}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      disabled={busy}
+                      onClick={() => {
+                        setPending(null);
+                        inputs.current[deliverable.id]?.click();
+                      }}
+                    >
+                      {t('confirmOther')}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+
+              {itemError?.deliverableId === deliverable.id ? (
+                <div className="mt-3">
+                  <Alert tone="error">{itemError.text}</Alert>
+                </div>
+              ) : null}
+              {notice?.deliverableId === deliverable.id ? (
+                <div className="mt-3">
+                  <Alert tone="success">{notice.text}</Alert>
                 </div>
               ) : null}
             </li>

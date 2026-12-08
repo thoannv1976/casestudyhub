@@ -134,8 +134,8 @@
     "project100": "Class group project rubric (100 points)"
   },
   "deliverables": {
-    "slidesPdf": "Presentation slides (PDF)",
-    "slidesSource": "Source slides (PPTX or link)",
+    "slidesPdf": "Presentation slides — PDF (shown to the class)",
+    "slidesSource": "Slides — editable original (.pptx or link)",
     "roleAllocationSheet": "Role allocation sheet",
     "referenceList": "Reference list",
     "aiUsageDisclosure": "AI usage disclosure",
@@ -154,7 +154,8 @@
     "appUrl": "App URL on Google Cloud (Cloud Run)",
     "appSourceCode": "Source code (repository or Drive link)",
     "appHandover": "Handover pack — README + screenshots (PDF)",
-    "appAiLog": "AI usage log and disclosure"
+    "appAiLog": "AI usage log and disclosure",
+    "unknownItem": "an item"
   },
   "slides": {
     "cover": "Cover: case, team, members and roles",
@@ -826,12 +827,25 @@
     "chooseFile": "Choose file",
     "chooseNewFile": "Choose a new version",
     "uploading": "Uploading…",
-    "fileHint": "The file is uploaded as soon as you choose it.",
+    "fileHint": "Choose a file, check it, then confirm to hand it in.",
     "placeholders": {
       "video": "https://www.youtube.com/watch?v=… or a Google Drive / OneDrive video link",
       "appUrl": "https://your-app-….run.app",
       "sourceCode": "https://github.com/… or a Google Drive link to the ZIP"
-    }
+    },
+    "accepts": "Accepts: {list}",
+    "acceptsOrLink": "{extensions} — or a link",
+    "acceptsLinkOnly": "a link",
+    "wrongType": "“{item}” takes {accepts}. {extension, select, none {You chose a file with no extension.} other {You chose a {extension} file.}}",
+    "wrongTypeTry": "A {extension} file goes under “{other}”.",
+    "tooLarge": "“{item}” takes files up to {maxMb} MB. Choose a smaller file, or compress it.",
+    "sameFileAs": "This is the same file your group handed in for “{other}”. Each item needs its own document.",
+    "slidesPages": "This PDF has {pages, plural, one {# page} other {# pages}}, but your slides should be {min}–{max} slides. Is it the right file?",
+    "confirm": "Hand in <strong>{file}</strong> ({size}) as <strong>{item}</strong>?",
+    "confirmSend": "Hand in this file",
+    "confirmOther": "Choose another file",
+    "wrongTypeWhere": "Items that take a {extension} file: {items}.",
+    "typeNotRecognised": "Your browser could not tell what kind of file this {extension} is, and its contents do not look like one either. Open it, save or export it again as {extension}, and try once more."
   },
   "session": {
     "boardTitle": "Presentations",
@@ -1890,7 +1904,8 @@
       "groupsToChoose": "{count, plural, one {# group has} other {# groups have}} not chosen a case yet",
       "casesToAssign": "{count, plural, one {# group has} other {# groups have}} no case yet",
       "toMark": "{count, plural, one {# piece of work is} other {# pieces of work are}} handed in in full and not marked yet",
-      "openProject": "The group project is not open yet: set its deadline and brief"
+      "openProject": "The group project is not open yet: set its deadline and brief",
+      "checkFiles": "{count, plural, one {# file may be the wrong file} other {# files may be the wrong file}}"
     },
     "upcomingTitle": "Next 14 days",
     "upcomingNone": "Nothing falls due in the next 14 days.",
@@ -1899,6 +1914,13 @@
       "caseDeadline": "Case study deadline ({count, plural, one {# group} other {# groups}})",
       "caseChoiceDeadline": "Last moment for groups to choose a case",
       "projectDeadline": "Group project deadline"
+    },
+    "wrongFiles": {
+      "title": "Files that may be the wrong file",
+      "hint": "Spotted from the files alone, so check before you mark: the group may have handed in the wrong document. Ask them to hand in a new version.",
+      "sameFileTwoItems": "the same file is also handed in as “{other}”",
+      "sameAsOtherGroup": "identical to a file {group} handed in",
+      "slidesPageCount": "a PDF of {pages, plural, one {# page} other {# pages}}, not the length of a slide deck"
     }
   },
   "caseKnowledge": {
@@ -1965,5 +1987,28 @@
       "faq": "Questions every class asks",
       "bank": "The question bank ({count} questions)"
     }
+  },
+  "deliverableHints": {
+    "slidesPdf": "Your group’s slide deck saved as PDF (File → Save As → PDF). This is the copy shown to the class and read when marking.",
+    "slidesSource": "The same deck in its editable form: the .pptx file, or a link to Google Slides, Canva or OneDrive.",
+    "roleAllocationSheet": "Who presents which part (the role table), as a PDF or a photo.",
+    "referenceList": "The sources your group used, as PDF or Word, or a link.",
+    "aiUsageDisclosure": "The filled-in AI usage declaration form, as PDF or Word.",
+    "presentationVideo": "The YouTube link to your group’s recorded presentation.",
+    "caseAnalysisReport": "Optional: your written analysis of the case, as PDF or Word.",
+    "presentationDeck": "Your group’s deck: a PowerPoint or PDF file, or a link to Google Slides, Canva or OneDrive. This is what the class is shown.",
+    "projectPitchDeck": "Your project deck, as a PDF or the PowerPoint file.",
+    "projectReport": "Your project report, as a PDF or the Word file.",
+    "projectVideo": "The link to your group’s video.",
+    "appReportWord": "The product report as the Word file (.docx).",
+    "appReportPdf": "The same product report exported to PDF.",
+    "appDeckPptx": "The product slide deck as the PowerPoint file (.pptx).",
+    "appDeckPdf": "The same product slide deck exported to PDF.",
+    "appVideo": "The link to your group’s video (YouTube or Drive).",
+    "appVideoTiming": "The table of who speaks when in the video, as PDF, Word or a photo.",
+    "appUrl": "The address of your running app on Google Cloud (Cloud Run).",
+    "appSourceCode": "A link to your code repository or Drive folder.",
+    "appHandover": "The handover pack: README and screenshots, in one PDF.",
+    "appAiLog": "Optional: your AI usage log and declaration, as PDF or Word."
   }
 }

@@ -31,6 +31,7 @@ export default async function ClassHomePage({
   if (!desk) notFound();
 
   const t = await getTranslations('classHome');
+  const tDeliverables = await getTranslations('deliverables');
   const format = await getFormatter();
   const base = `/teaching/${classId}`;
   const href = (section: ClassMenuSection) => `${base}${SECTION_PATH[section]}`;
@@ -118,7 +119,11 @@ export default async function ClassHomePage({
               {desk.tasks.map((task) => (
                 <li key={task.kind}>
                   <Link
-                    href={href(task.section)}
+                    href={
+                      task.kind === 'checkFiles'
+                        ? `${href('home')}#wrong-files`
+                        : href(task.section)
+                    }
                     className="text-brand-600 dark:text-brand-300 font-medium underline"
                   >
                     {taskText(task)}
@@ -155,6 +160,36 @@ export default async function ClassHomePage({
           )}
         </Card>
       </div>
+
+      {desk.wrongFiles.length > 0 ? (
+        <Card tint="todo" id="wrong-files" testId="wrong-files">
+          <h2 className="flex items-center gap-3 text-xl font-semibold">
+            <IconTile name="upload" tone="todo" />
+            {t('wrongFiles.title')}
+          </h2>
+          <p className="text-muted mt-2 text-sm">{t('wrongFiles.hint')}</p>
+          <ul className="mt-4 space-y-2 text-sm">
+            {desk.wrongFiles.map((flag) => (
+              <li
+                key={`${flag.targetId}|${flag.deliverableId}|${flag.reason}`}
+                className="flex flex-wrap gap-x-2"
+              >
+                <span className="font-semibold">{flag.groupName}</span>
+                <span>· {tDeliverables(flag.deliverableKey.replace('deliverables.', ''))}:</span>
+                <span className="text-muted">
+                  {flag.reason === 'sameFileTwoItems'
+                    ? t('wrongFiles.sameFileTwoItems', {
+                        other: tDeliverables((flag.otherKey ?? '').replace('deliverables.', '')),
+                      })
+                    : flag.reason === 'sameAsOtherGroup'
+                      ? t('wrongFiles.sameAsOtherGroup', { group: flag.other ?? '' })
+                      : t('wrongFiles.slidesPageCount', { pages: flag.pages ?? 0 })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
     </div>
   );
 }

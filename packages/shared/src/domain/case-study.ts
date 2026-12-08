@@ -232,6 +232,14 @@ export const submissionSchema = z
     fileName: z.string().min(1),
     contentType: z.string().min(1).optional(),
     sizeBytes: z.number().int().nonnegative().default(0),
+    /**
+     * A fingerprint of the bytes, so the same file handed in for two items -
+     * or by two groups - can be noticed. Absent for links and for files handed
+     * in before it was recorded.
+     */
+    sha256: z.string().length(64).optional(),
+    /** Pages of a PDF, when they could be counted; for a soft "right file?" check. */
+    pageCount: z.number().int().nonnegative().optional(),
     /** Absent for a link: there are no bytes of ours to serve. */
     storagePath: z.string().min(1).optional(),
     /** Present only for a link. A presentation video lives on YouTube, not here. */

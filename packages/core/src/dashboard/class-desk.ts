@@ -3,9 +3,19 @@ import { getClassById } from '../academic/structure';
 import { listAssignments } from '../assignments/assignments';
 import { listClaims } from '../case-selection/case-selection';
 import { listGroups, listMembers } from '../groups/groups';
-import { getClassProject } from '../projects/projects';
+import { getClassProject, projectDeliverables } from '../projects/projects';
 import { listSessions } from '../sessions/sessions';
 import { classOverview } from './class-overview';
+import { getDb } from '../firebase/admin';
+import { policyOfAssignment } from '../policy/policy-store';
+import {
+  COLLECTIONS,
+  projectTargetId,
+  submissionSchema,
+  wrongFileFlags,
+  type Submission,
+  type WrongFileFlag,
+} from '@casestudyhub/shared';
 
 /**
  * The lecturer's front page of one class: where the class stands, what is
@@ -37,7 +47,9 @@ export type ClassTask =
   /** Work handed in in full that nobody has marked yet. */
   | { kind: 'toMark'; section: 'tracking'; count: number }
   /** There are groups, but no group project has been set. */
-  | { kind: 'openProject'; section: 'project' };
+  | { kind: 'openProject'; section: 'project' }
+  /** Files that may have been handed in to the wrong item, or copied. */
+  | { kind: 'checkFiles'; section: 'home'; count: number };
 
 export type UpcomingKind =
   'presentation' | 'caseDeadline' | 'caseChoiceDeadline' | 'projectDeadline';
@@ -71,6 +83,8 @@ export interface ClassDesk {
   project: { deadline: string; groups: number; complete: number } | null;
   tasks: ClassTask[];
   upcoming: UpcomingItem[];
+  /** Handed-in files that look like the wrong file; for the lecturer to look at. */
+  wrongFiles: (WrongFileFlag & { deliverableKey: string; otherKey?: string })[];
 }
 
 const DAY = 86_400_000;
@@ -120,6 +134,27 @@ export async function classMenuCounts(classId: string): Promise<ClassMenuCounts>
     students: figures.waiting + (figures.groups > 0 ? figures.ungrouped : 0),
     cases: figures.unconfirmedClaims,
   };
+}
+
+/**
+ * Every file handed in to these pieces of work, in as few reads as Firestore
+ * allows: thirty ids to a query, not one query per group.
+ */
+async function submissionsOfTargets(targetIds: readonly string[]): Promise<Submission[]> {
+  const db = getDb();
+  const batches: string[][] = [];
+  for (let at = 0; at < targetIds.length; at += 30) batches.push(targetIds.slice(at, at + 30));
+  const snapshots = await Promise.all(
+    batches.map((ids) =>
+      db.collection(COLLECTIONS.submissions).where('assignmentId', 'in', ids).get(),
+    ),
+  );
+  return snapshots.flatMap((snapshot) =>
+    snapshot.docs
+      .map((doc) => submissionSchema.safeParse(doc.data()))
+      .filter((parsed) => parsed.success)
+      .map((parsed) => parsed.data),
+  );
 }
 
 export async function classDesk(classId: string, now = Date.now()): Promise<ClassDesk | null> {
@@ -178,13 +213,67 @@ export async function classDesk(classId: string, now = Date.now()): Promise<Clas
   if (toMark > 0) tasks.push({ kind: 'toMark', section: 'tracking', count: toMark });
   if (!project && figures.groups > 0) tasks.push({ kind: 'openProject', section: 'project' });
 
+  // Files that may be the wrong file. Read from every piece of work a group
+  // owes - each case assignment and, once set, the project - each against the
+  // framework it froze, since one class can hold assignments on two.
+  const nameOf = new Map(groups.map((group) => [group.id, group.groupName]));
+  const policies = new Map<string, Awaited<ReturnType<typeof policyOfAssignment>>>();
+  for (const assignment of assignments) {
+    const key = `${assignment.policyId}@${assignment.policyVersion}`;
+    if (!policies.has(key)) policies.set(key, await policyOfAssignment(assignment));
+  }
+  const policyOf = (assignment: (typeof assignments)[number]) =>
+    policies.get(`${assignment.policyId}@${assignment.policyVersion}`)!;
+  const projectItems = project ? await projectDeliverables(project) : [];
+
+  const targets = [
+    ...assignments.map((assignment) => ({
+      targetId: assignment.id,
+      groupId: assignment.groupId,
+      groupName: nameOf.get(assignment.groupId) ?? '',
+      slidesRange: policyOf(assignment).slides,
+      items: policyOf(assignment).deliverables,
+    })),
+    ...(project
+      ? groups.map((group) => ({
+          targetId: projectTargetId(classId, group.id),
+          groupId: group.id,
+          groupName: group.groupName,
+          slidesRange: null,
+          items: projectItems,
+        }))
+      : []),
+  ];
+  const keyOf = new Map(
+    targets.map((target) => [
+      target.targetId,
+      new Map(target.items.map((item) => [item.id, item.key])),
+    ]),
+  );
+  const label = (targetId: string, deliverableId: string) =>
+    keyOf.get(targetId)?.get(deliverableId) ?? 'deliverables.unknownItem';
+
+  const wrongFiles = wrongFileFlags({
+    targets,
+    submissions: await submissionsOfTargets(targets.map((target) => target.targetId)),
+  }).map((flag) => ({
+    ...flag,
+    deliverableKey: label(flag.targetId, flag.deliverableId),
+    ...(flag.reason === 'sameFileTwoItems' && flag.other
+      ? { otherKey: label(flag.targetId, flag.other) }
+      : {}),
+  }));
+  const flaggedItems = new Set(wrongFiles.map((flag) => `${flag.targetId}|${flag.deliverableId}`));
+  if (flaggedItems.size > 0) {
+    tasks.push({ kind: 'checkFiles', section: 'home', count: flaggedItems.size });
+  }
+
   // What falls due in the next fortnight, soonest first.
   const soon = (at: string | null | undefined): at is string => {
     if (!at) return false;
     const time = Date.parse(at);
     return time >= now && time <= now + UPCOMING_DAYS * DAY;
   };
-  const nameOf = new Map(groups.map((group) => [group.id, group.groupName]));
   const upcoming: UpcomingItem[] = [];
   for (const assignment of assignments) {
     if (soon(assignment.presentationDate) && assignment.status !== 'completed') {
@@ -243,5 +332,6 @@ export async function classDesk(classId: string, now = Date.now()): Promise<Clas
       : null,
     tasks,
     upcoming,
+    wrongFiles,
   };
 }

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import {
   COLLECTIONS,
@@ -8,6 +9,12 @@ import {
   validateLink,
   validateUpload,
   type Submission,
+  extensionOf,
+  pdfPageCount,
+  bytesMatchExtension,
+  canonicalContentType,
+  contentTypeUnknown,
+  SLIDES_DELIVERABLE_ID,
 } from '@casestudyhub/shared';
 import { getAdminStorage, getDb } from '../firebase/admin';
 import { getServerEnv } from '../env';
@@ -179,17 +186,49 @@ export async function submitDeliverable(
   const deliverable = target.deliverables.find((candidate) => candidate.id === input.deliverableId);
   if (!deliverable) throw new AppError('NOT_FOUND', 'errors.deliverableNotFound');
 
+  // A browser that does not know a file's type sends none (or a generic one):
+  // some machines do this for a perfectly good .pptx. Then the bytes decide,
+  // and the file is stored with the type its extension stands for.
+  const extension = extensionOf(input.fileName);
+  const canonical = canonicalContentType(extension);
+  const contentType =
+    contentTypeUnknown(input.contentType) && canonical && bytesMatchExtension(input.body, extension)
+      ? canonical
+      : input.contentType;
+
   const problem = validateUpload(
-    { fileName: input.fileName, contentType: input.contentType, sizeBytes: input.body.byteLength },
+    { fileName: input.fileName, contentType, sizeBytes: input.body.byteLength },
     deliverable.formats,
     deliverable.maxFileSizeMb,
   );
   if (problem) {
+    // Recorded without the student's name: what was refused and why, so the
+    // next "I cannot hand in" can be read off the log instead of guessed at
+    // from request sizes.
+    console.warn(
+      JSON.stringify({
+        event: 'upload_rejected',
+        reason: problem.messageKey,
+        assignmentId: input.assignmentId,
+        deliverableId: input.deliverableId,
+        // Only a plain extension: anything longer is part of a file name.
+        extension: /^\.[a-z0-9]{1,10}$/.test(extension) ? extension : '(other)',
+        contentType: input.contentType || '(none)',
+        sizeBytes: input.body.byteLength,
+        allowed: deliverable.formats,
+      }),
+    );
     throw new AppError('VALIDATION_FAILED', problem.messageKey, { details: problem.details });
   }
 
   const db = getDb();
   const fileName = safeFileName(input.fileName);
+  const sha256 = createHash('sha256').update(input.body).digest('hex');
+  // Only the slides are checked for length, so only their pages are counted.
+  const pageCount =
+    input.deliverableId === SLIDES_DELIVERABLE_ID && extension === '.pdf'
+      ? pdfPageCount(input.body)
+      : undefined;
 
   // The version number and the "supersede the previous one" step have to agree
   // even when two group members upload at the same moment.
@@ -217,8 +256,10 @@ export async function submitDeliverable(
       submittedByUid: actor.uid,
       submittedAt: submittedAt.toDate().toISOString(),
       fileName,
-      contentType: input.contentType,
+      contentType,
       sizeBytes: input.body.byteLength,
+      sha256,
+      ...(pageCount ? { pageCount } : {}),
       storagePath: `submissions/${input.assignmentId}/${input.deliverableId}/v${versionNumber}-${fileName}`,
       versionNumber,
       isLate,
@@ -237,7 +278,7 @@ export async function submitDeliverable(
 
   const bucket = getAdminStorage().bucket(getServerEnv().FIREBASE_STORAGE_BUCKET);
   await bucket.file(submission.storagePath).save(input.body, {
-    contentType: input.contentType,
+    contentType,
     metadata: { cacheControl: 'private, max-age=0, no-store' },
   });
 

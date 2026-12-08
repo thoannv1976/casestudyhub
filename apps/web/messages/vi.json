@@ -134,8 +134,8 @@
     "project100": "Rubric bài tập lớn của lớp (100 điểm)"
   },
   "deliverables": {
-    "slidesPdf": "Slide thuyết trình (PDF)",
-    "slidesSource": "File slide gốc (PPTX hoặc link)",
+    "slidesPdf": "Slide thuyết trình — bản PDF (chiếu cho cả lớp)",
+    "slidesSource": "Slide thuyết trình — bản gốc chỉnh sửa được (.pptx hoặc link)",
     "roleAllocationSheet": "Phiếu phân vai",
     "referenceList": "Danh mục tài liệu tham khảo",
     "aiUsageDisclosure": "Phiếu khai báo sử dụng AI",
@@ -154,7 +154,8 @@
     "appUrl": "URL app trên Google Cloud (Cloud Run)",
     "appSourceCode": "Mã nguồn (link kho mã hoặc Drive)",
     "appHandover": "Hồ sơ bàn giao — README + ảnh minh chứng (PDF)",
-    "appAiLog": "Nhật ký và khai báo sử dụng AI"
+    "appAiLog": "Nhật ký và khai báo sử dụng AI",
+    "unknownItem": "một mục"
   },
   "slides": {
     "cover": "Trang bìa: tên case, tên nhóm, thành viên và vai trò",
@@ -826,12 +827,25 @@
     "chooseFile": "Chọn tệp",
     "chooseNewFile": "Chọn phiên bản mới",
     "uploading": "Đang tải lên…",
-    "fileHint": "Tệp được tải lên ngay khi bạn chọn.",
+    "fileHint": "Chọn tệp, kiểm tra rồi bấm xác nhận để nộp.",
     "placeholders": {
       "video": "https://www.youtube.com/watch?v=… hoặc link video Google Drive / OneDrive",
       "appUrl": "https://app-cua-nhom-….run.app",
       "sourceCode": "https://github.com/… hoặc link Google Drive tới file ZIP"
-    }
+    },
+    "accepts": "Nhận: {list}",
+    "acceptsOrLink": "{extensions} — hoặc link",
+    "acceptsLinkOnly": "link",
+    "wrongType": "Mục “{item}” chỉ nhận {accepts}. {extension, select, none {Tệp bạn chọn không có đuôi.} other {Bạn vừa chọn tệp {extension}.}}",
+    "wrongTypeTry": "Tệp {extension} nên nộp ở mục “{other}”.",
+    "tooLarge": "Mục “{item}” nhận tệp tối đa {maxMb} MB. Hãy chọn tệp nhỏ hơn hoặc nén lại.",
+    "sameFileAs": "Tệp này giống hệt tệp nhóm đã nộp cho mục “{other}”. Mỗi mục cần một tài liệu riêng.",
+    "slidesPages": "Tệp PDF này có {pages} trang, trong khi bài thuyết trình cần {min}–{max} slide. Bạn có chắc đây là đúng tệp?",
+    "confirm": "Nộp <strong>{file}</strong> ({size}) vào mục <strong>{item}</strong>?",
+    "confirmSend": "Nộp tệp này",
+    "confirmOther": "Chọn tệp khác",
+    "wrongTypeWhere": "Các mục nhận tệp {extension}: {items}.",
+    "typeNotRecognised": "Trình duyệt không nhận ra đây là tệp {extension}, và nội dung tệp cũng không giống {extension}. Hãy mở tệp, lưu hoặc xuất lại thành {extension} rồi thử lại."
   },
   "session": {
     "boardTitle": "Các buổi thuyết trình",
@@ -1890,7 +1904,8 @@
       "groupsToChoose": "{count} nhóm chưa chọn case",
       "casesToAssign": "{count} nhóm chưa được giao case",
       "toMark": "{count} bài đã nộp đủ, chưa chấm",
-      "openProject": "Chưa mở đồ án nhóm: đặt hạn và chọn mẫu đồ án"
+      "openProject": "Chưa mở đồ án nhóm: đặt hạn và chọn mẫu đồ án",
+      "checkFiles": "{count} file có thể nộp nhầm"
     },
     "upcomingTitle": "14 ngày tới",
     "upcomingNone": "Không có hạn nào trong 14 ngày tới.",
@@ -1899,6 +1914,13 @@
       "caseDeadline": "Hạn nộp case study ({count} nhóm)",
       "caseChoiceDeadline": "Hạn chót để các nhóm chọn case",
       "projectDeadline": "Hạn nộp đồ án nhóm"
+    },
+    "wrongFiles": {
+      "title": "Có thể nộp nhầm",
+      "hint": "Phát hiện từ chính các file, nên hãy kiểm tra trước khi chấm: nhóm có thể đã nộp nhầm tài liệu. Nhắc nhóm nộp phiên bản mới.",
+      "sameFileTwoItems": "cùng một tệp cũng được nộp cho mục “{other}”",
+      "sameAsOtherGroup": "giống hệt tệp mà {group} đã nộp",
+      "slidesPageCount": "tệp PDF {pages} trang, không giống độ dài một bộ slide"
     }
   },
   "caseKnowledge": {
@@ -1965,5 +1987,28 @@
       "faq": "Câu hỏi lớp nào cũng hỏi",
       "bank": "Kho câu hỏi ({count} câu)"
     }
+  },
+  "deliverableHints": {
+    "slidesPdf": "Bộ slide thuyết trình của nhóm, xuất ra PDF (File → Save As → PDF). Đây là bản chiếu cho cả lớp và bản được đọc khi chấm.",
+    "slidesSource": "Cùng bộ slide đó ở dạng chỉnh sửa được: tệp .pptx, hoặc link Google Slides, Canva, OneDrive.",
+    "roleAllocationSheet": "Bảng phân vai: ai trình bày phần nào, dạng PDF hoặc ảnh chụp.",
+    "referenceList": "Danh mục tài liệu nhóm đã dùng, dạng PDF hoặc Word, hoặc link.",
+    "aiUsageDisclosure": "Phiếu khai báo sử dụng AI đã điền, dạng PDF hoặc Word.",
+    "presentationVideo": "Link YouTube video thuyết trình của nhóm.",
+    "caseAnalysisReport": "Không bắt buộc: bài phân tích tình huống của nhóm, dạng PDF hoặc Word.",
+    "presentationDeck": "Bài thuyết trình của nhóm: tệp PowerPoint hoặc PDF, hoặc link Google Slides, Canva, OneDrive. Đây là bản chiếu cho cả lớp.",
+    "projectPitchDeck": "Slide đồ án của nhóm, dạng PDF hoặc tệp PowerPoint.",
+    "projectReport": "Báo cáo đồ án của nhóm, dạng PDF hoặc tệp Word.",
+    "projectVideo": "Link video của nhóm.",
+    "appReportWord": "Báo cáo sản phẩm, tệp Word (.docx).",
+    "appReportPdf": "Cùng báo cáo đó, xuất ra PDF.",
+    "appDeckPptx": "Slide giới thiệu sản phẩm, tệp PowerPoint (.pptx).",
+    "appDeckPdf": "Cùng bộ slide đó, xuất ra PDF.",
+    "appVideo": "Link video của nhóm (YouTube hoặc Drive).",
+    "appVideoTiming": "Bảng ai nói lúc nào trong video, dạng PDF, Word hoặc ảnh chụp.",
+    "appUrl": "Địa chỉ app đang chạy trên Google Cloud (Cloud Run).",
+    "appSourceCode": "Link kho mã nguồn hoặc thư mục Drive.",
+    "appHandover": "Hồ sơ bàn giao: README và ảnh minh chứng, gộp trong một tệp PDF.",
+    "appAiLog": "Không bắt buộc: nhật ký và khai báo sử dụng AI, dạng PDF hoặc Word."
   }
 }

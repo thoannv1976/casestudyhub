@@ -736,6 +736,9 @@ test('the group sees what it owes and hands in the slides', async ({ page }) => 
     mimeType: 'application/pdf',
     buffer: TINY_PDF,
   });
+  // Held until the student confirms which item the file is for.
+  await expect(slides.getByTestId('confirm-upload')).toContainText('group1-slides.pdf');
+  await slides.getByRole('button', { name: 'Hand in this file' }).click();
 
   await expect(page.getByTestId('alert-success')).toContainText('version 1');
   await expect(slides).toContainText('v1 · group1-slides.pdf');
@@ -753,6 +756,9 @@ test('handing in again creates a version rather than overwriting', async ({ page
     mimeType: 'application/pdf',
     buffer: TINY_PDF,
   });
+  // Held until the student confirms which item the file is for.
+  await expect(slides.getByTestId('confirm-upload')).toContainText('group1-slides-v2.pdf');
+  await slides.getByRole('button', { name: 'Hand in this file' }).click();
 
   await expect(page.getByTestId('alert-success')).toContainText('version 2');
   // The first version is still listed: a lecturer must be able to see what
@@ -767,7 +773,8 @@ test('a deliverable refuses a file the framework does not allow', async ({ page 
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/classes\/.+/);
 
-  // The slides deliverable takes a PDF; a Word file is not one.
+  // The slides deliverable takes a PDF; a Word file is not one. Refused on the
+  // student's own device, under the item, with where a Word file would go.
   const slides = page.getByRole('listitem').filter({ hasText: 'Presentation slides' });
   await slides.locator('input[type="file"]').setInputFiles({
     name: 'slides.docx',
@@ -775,7 +782,59 @@ test('a deliverable refuses a file the framework does not allow', async ({ page 
     buffer: Buffer.from('PK not really a docx', 'utf8'),
   });
 
-  await expect(page.getByTestId('alert-error')).toContainText('not accepted');
+  const error = slides.getByTestId('alert-error');
+  await expect(error).toContainText('takes .pdf. You chose a .docx file.');
+  // No item is this one's Word form, so the student is shown where Word is taken.
+  await expect(error).toContainText('Items that take a .docx file:');
+  await expect(slides.getByTestId('confirm-upload')).toHaveCount(0);
+  await expect(slides).toContainText('v2 · group1-slides-v2.pdf');
+  await expect(slides).not.toContainText('slides.docx');
+
+  // The picker offers PDFs only, and the PowerPoint item PowerPoint only.
+  await expect(slides.locator('input[type="file"]')).toHaveAttribute('accept', /^\.pdf,/);
+  const source = page.getByRole('listitem').filter({ hasText: 'editable original' });
+  await expect(source.locator('input[type="file"]')).toHaveAttribute('accept', /\.pptx/);
+  await expect(source.getByTestId('accepts')).toContainText('.pptx, .ppt — or a link');
+
+  // A PDF chosen for the PowerPoint item is the mistake students made: it is
+  // refused before sending, and the student is pointed at the PDF item.
+  await source.locator('input[type="file"]').setInputFiles({
+    name: 'Slide nhom.pdf',
+    mimeType: 'application/pdf',
+    buffer: TINY_PDF,
+  });
+  await expect(source.getByTestId('alert-error')).toContainText('You chose a .pdf file.');
+  await expect(source.getByTestId('alert-error')).toContainText(
+    'A .pdf file goes under “Presentation slides',
+  );
+
+  // The input is emptied after every choice, so choosing the very same file
+  // again - after a refusal - is a new choice the browser reports.
+  await expect(source.locator('input[type="file"]')).toHaveValue('');
+});
+
+test('a file that looks like the wrong one is said so before it is sent', async ({ page }) => {
+  await signIn(page, STUDENT.email, STUDENT.password);
+  await page.goto('/en/classes');
+  await page.getByText(CLASS_CODE).click();
+  await page.waitForURL(/\/classes\/.+/);
+
+  // The same one-page PDF already handed in as the slides, now chosen for the
+  // role sheet: the confirmation says so, and "Choose another" sends nothing.
+  const roles = page.getByRole('listitem').filter({ hasText: 'Role allocation sheet' });
+  await roles.locator('input[type="file"]').setInputFiles({
+    name: 'group1-slides-v2.pdf',
+    mimeType: 'application/pdf',
+    buffer: TINY_PDF,
+  });
+  const confirm = roles.getByTestId('confirm-upload');
+  await expect(confirm).toContainText('Hand in group1-slides-v2.pdf');
+  await expect(confirm.getByTestId('upload-warning')).toContainText(
+    'same file your group handed in for “Presentation slides',
+  );
+  await page.getByRole('button', { name: 'Choose another file' }).click({ noWaitAfter: true });
+  await expect(confirm).toHaveCount(0);
+  await expect(roles).toContainText('Not handed in');
 });
 
 test('a student from another group cannot read the submitted file', async ({ page, request }) => {
@@ -800,6 +859,11 @@ test('the lecturer sees the group has handed something in', async ({ page }) => 
   await page.goto('/en/teaching');
   await page.getByText(CLASS_CODE).click();
   await page.waitForURL(/\/teaching\/.+/);
+
+  // Nothing looks wrong yet: the class home has no "wrong file" list.
+  await expect(page.getByTestId('class-tasks')).toBeVisible();
+  await expect(page.getByTestId('wrong-files')).toHaveCount(0);
+
   await openSection(page, 'Case study');
 
   // Named and openable, not counted: the lecturer can see which file arrived
@@ -832,11 +896,29 @@ test('the group also hands in the analysis report, which stays private', async (
     mimeType: 'application/pdf',
     buffer: TINY_PDF,
   });
+  // Held until the student confirms which item the file is for.
+  await expect(report.getByTestId('confirm-upload')).toContainText('group1-report.pdf');
+  await report.getByRole('button', { name: 'Hand in this file' }).click();
   await expect(page.getByTestId('alert-success')).toContainText('version 1');
 
   reportHref =
     (await page.getByRole('link', { name: /group1-report\.pdf/ }).getAttribute('href')) ?? '';
   expect(reportHref).not.toHaveLength(0);
+});
+
+test('the lecturer is told the same file was handed in for two items', async ({ page }) => {
+  // The report just handed in is byte for byte the file handed in as the
+  // slides - what happened in ECOM OCT 2026 with a role sheet.
+  await signIn(page, ADMIN.email, ADMIN.password);
+  await page.goto('/en/teaching');
+  await page.getByText(CLASS_CODE).click();
+  await page.waitForURL(/\/teaching\/.+/);
+
+  const flags = page.getByTestId('wrong-files');
+  await expect(flags).toContainText('Group 1');
+  await expect(flags).toContainText('the same file is also handed in as “Case analysis report”');
+  const task = page.getByTestId('class-tasks').getByRole('link', { name: /may be the wrong file/ });
+  await expect(task).toHaveAttribute('href', /#wrong-files$/);
 });
 
 test('the student in the audience joins the class and a different group', async ({ page }) => {
@@ -3217,12 +3299,23 @@ test('a second case gets its own work area, not a replacement for the first', as
     .getByRole('listitem')
     .filter({ hasText: 'Presentation slides' })
     .last();
-  await areaForWalmart.locator('input[type="file"]').setInputFiles({
+  // Through the button a student clicks, not the hidden input: with two cases
+  // on the page, each item's button must open its own case's picker.
+  const chooser = page.waitForEvent('filechooser');
+  await areaForWalmart.locator('label[for]').click();
+  await (
+    await chooser
+  ).setFiles({
     name: 'walmart-slides.pdf',
     mimeType: 'application/pdf',
     buffer: TINY_PDF,
   });
-  await expect(page.getByTestId('alert-success')).toContainText('version 1');
+  // Held until the student confirms which item the file is for - under the
+  // Walmart case, not the Amazon one above it.
+  await expect(areaForWalmart.getByTestId('confirm-upload')).toContainText('walmart-slides.pdf');
+  await expect(page.getByTestId('confirm-upload')).toHaveCount(1);
+  await areaForWalmart.getByRole('button', { name: 'Hand in this file' }).click();
+  await expect(areaForWalmart.getByTestId('alert-success')).toContainText('version 1');
   await expect(areaForWalmart).toContainText('walmart-slides.pdf');
 });
 

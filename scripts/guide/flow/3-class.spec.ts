@@ -277,6 +277,7 @@ test('class', async ({ page, browser, baseURL }) => {
       mimeType: 'application/pdf',
       buffer: await deckPdf(page, 'Group 4'),
     });
+  await deckItem(page).getByRole('button', { name: 'Hand in this file' }).click();
   await expectSuccess(page, 'version 1');
   await videoItem(page).locator('input[name="url"]').fill(YOUTUBE);
   await shot(page, 's07-hand-in', [
@@ -308,6 +309,7 @@ test('class', async ({ page, browser, baseURL }) => {
       mimeType: 'application/pdf',
       buffer: await deckPdf(page, 'Group 4 (final)'),
     });
+  await deckItem(page).getByRole('button', { name: 'Hand in this file' }).click();
   await expectSuccess(page, 'version 2');
   await shot(page, 's08-handed-in', [
     {

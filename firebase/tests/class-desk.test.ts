@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * The lecturer's class home, against the real database: the four figures, the
@@ -13,9 +13,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 process.env.GOOGLE_CLOUD_PROJECT ??= 'demo-casestudyhub';
 process.env.FIREBASE_STORAGE_BUCKET ??= 'demo-casestudyhub.appspot.com';
 
-const { getDb, classDesk, classMenuCounts, setProjectDeadline } =
+const { getDb, classDesk, classMenuCounts, setProjectDeadline, submitDeliverable } =
   await import('@casestudyhub/core');
-const { COLLECTIONS, DEFAULT_PRESENTATION_POLICY } = await import('@casestudyhub/shared');
+const { COLLECTIONS, DEFAULT_PRESENTATION_POLICY, DRAW_PRESENTATION_POLICY } =
+  await import('@casestudyhub/shared');
 
 const CLASS_ID = 'DESK-A01';
 const GROUP_A = 'DESK-G1';
@@ -173,6 +174,7 @@ async function wipe() {
     db.collection(COLLECTIONS.caseClaims).where('classId', '==', CLASS_ID).get(),
     db.collection(COLLECTIONS.presentationSessions).where('classId', '==', CLASS_ID).get(),
     db.collection(COLLECTIONS.submissions).where('assignmentId', '==', ASSIGNMENT).get(),
+    db.collection(COLLECTIONS.submissions).where('assignmentId', '==', `${ASSIGNMENT}-DRAW`).get(),
   ];
   for (const snapshot of await Promise.all(jobs)) {
     await Promise.all(snapshot.docs.map((doc) => doc.ref.delete()));
@@ -314,5 +316,181 @@ describe("the lecturer's class home", () => {
 
   it('answers nothing for a class that does not exist', async () => {
     expect(await classDesk('DESK-NOPE')).toBeNull();
+  });
+});
+
+/** A one-page PDF, as a role sheet is. */
+const ONE_PAGE_PDF = Buffer.from(
+  [
+    '%PDF-1.4',
+    '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
+    '2 0 obj << /Type /Pages /Count 1 >> endobj',
+    '3 0 obj << /Type /Page /Parent 2 0 R >> endobj',
+    '%%EOF',
+  ].join('\n'),
+);
+const student = { uid: 'desk_a', email: 'desk_a@x.edu.vn', role: 'student' as const };
+
+describe('files that may be the wrong file', () => {
+  async function seedGroupWithCase() {
+    await seedClass('lecturer_assigns');
+    await seedGroup(GROUP_A, 'Nhom 1', 1);
+    await enrol('desk_a', GROUP_A);
+    await seedAssignment(GROUP_A, 5);
+  }
+
+  it('fingerprints a handed-in file and counts a PDF’s pages', async () => {
+    await seedGroupWithCase();
+    const submission = await submitDeliverable(student, GROUP_A, {
+      assignmentId: ASSIGNMENT,
+      deliverableId: 'slides-pdf',
+      fileName: '01---Bang-phan-vai-kich-ban.pdf',
+      contentType: 'application/pdf',
+      body: ONE_PAGE_PDF,
+    });
+    expect(submission.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(submission.pageCount).toBe(1);
+  });
+
+  it('flags the role sheet handed in as the slides, for the lecturer to look at', async () => {
+    await seedGroupWithCase();
+    for (const deliverableId of ['slides-pdf', 'role-allocation-sheet']) {
+      await submitDeliverable(student, GROUP_A, {
+        assignmentId: ASSIGNMENT,
+        deliverableId,
+        fileName: '01---Bang-phan-vai-kich-ban.pdf',
+        contentType: 'application/pdf',
+        body: ONE_PAGE_PDF,
+      });
+    }
+
+    const desk = await classDesk(CLASS_ID);
+    expect(desk!.tasks).toContainEqual({ kind: 'checkFiles', section: 'home', count: 2 });
+    expect(desk!.wrongFiles).toContainEqual(
+      expect.objectContaining({
+        groupName: 'Nhom 1',
+        deliverableId: 'slides-pdf',
+        deliverableKey: 'deliverables.slidesPdf',
+        reason: 'sameFileTwoItems',
+        otherKey: 'deliverables.roleAllocationSheet',
+      }),
+    );
+    expect(desk!.wrongFiles).toContainEqual(
+      expect.objectContaining({ deliverableId: 'slides-pdf', reason: 'slidesPageCount', pages: 1 }),
+    );
+  });
+
+  it('takes a real PowerPoint the browser sent with no type, and stores its proper type', async () => {
+    await seedGroupWithCase();
+    const deck = Buffer.concat([
+      Buffer.from([0x50, 0x4b, 0x03, 0x04]),
+      Buffer.from('rest of a zip'),
+    ]);
+    const submission = await submitDeliverable(student, GROUP_A, {
+      assignmentId: ASSIGNMENT,
+      deliverableId: 'slides-source',
+      fileName: 'Deck.pptx',
+      contentType: '',
+      body: deck,
+    });
+    expect(submission.contentType).toBe(
+      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    );
+
+    // A file named .pptx that is not one is still refused.
+    await expect(
+      submitDeliverable(student, GROUP_A, {
+        assignmentId: ASSIGNMENT,
+        deliverableId: 'slides-source',
+        fileName: 'Deck.pptx',
+        contentType: 'application/octet-stream',
+        body: Buffer.from('MZ not a deck'),
+      }),
+    ).rejects.toMatchObject({ messageKey: 'errors.fileFormatRejected' });
+  });
+
+  it('labels each flag from its own framework when a class holds two', async () => {
+    await seedGroupWithCase();
+    await seedGroup(GROUP_B, 'Nhom 2', 1);
+    await enrol('desk_b', GROUP_B);
+    // A second assignment, frozen on the draw framework.
+    const draw = DRAW_PRESENTATION_POLICY;
+    await getDb()
+      .collection(COLLECTIONS.assignments)
+      .doc(`${ASSIGNMENT}-DRAW`)
+      .set({
+        id: `${ASSIGNMENT}-DRAW`,
+        classId: CLASS_ID,
+        groupId: GROUP_B,
+        caseStudyId: CASE_ID,
+        caseVersionId: 'v1',
+        policyId: draw.id,
+        policyVersion: draw.version,
+        rubricVersion: draw.rubric.version,
+        presentationDate: inDays(6),
+        submissionDeadline: inDays(5),
+        status: 'submission_open',
+      });
+    const studentB = { uid: 'desk_b', email: 'desk_b@x.edu.vn', role: 'student' as const };
+    // Both groups hand in the very same file.
+    await submitDeliverable(student, GROUP_A, {
+      assignmentId: ASSIGNMENT,
+      deliverableId: 'slides-source',
+      fileName: 'Netflix.pptx',
+      contentType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      body: Buffer.from([0x50, 0x4b, 0x03, 0x04, 1, 2, 3]),
+    });
+    await submitDeliverable(studentB, GROUP_B, {
+      assignmentId: `${ASSIGNMENT}-DRAW`,
+      deliverableId: 'slides-pdf',
+      fileName: 'Netflix.pptx',
+      contentType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      body: Buffer.from([0x50, 0x4b, 0x03, 0x04, 1, 2, 3]),
+    });
+
+    const desk = await classDesk(CLASS_ID);
+    const keys = Object.fromEntries(
+      desk!.wrongFiles.map((flag) => [flag.groupName, flag.deliverableKey]),
+    );
+    expect(keys).toEqual({
+      'Nhom 1': 'deliverables.slidesSource',
+      'Nhom 2': 'deliverables.presentationDeck',
+    });
+    expect(desk!.wrongFiles.every((flag) => flag.reason === 'sameAsOtherGroup')).toBe(true);
+  });
+
+  it('logs a refused file without the student, and stores nothing', async () => {
+    await seedGroupWithCase();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      await expect(
+        submitDeliverable(student, GROUP_A, {
+          assignmentId: ASSIGNMENT,
+          deliverableId: 'slides-source',
+          fileName: 'Slide nhom.pdf',
+          contentType: 'application/pdf',
+          body: ONE_PAGE_PDF,
+        }),
+      ).rejects.toMatchObject({ messageKey: 'errors.fileFormatRejected' });
+
+      const logged = warn.mock.calls
+        .map((call) => String(call[0]))
+        .find((line) => line.includes('upload_rejected'));
+      expect(logged).toBeDefined();
+      expect(JSON.parse(logged!)).toMatchObject({
+        deliverableId: 'slides-source',
+        extension: '.pdf',
+        contentType: 'application/pdf',
+      });
+      expect(logged).not.toContain(student.uid);
+      expect(logged).not.toContain('Slide nhom');
+    } finally {
+      warn.mockRestore();
+    }
+    const stored = await getDb()
+      .collection(COLLECTIONS.submissions)
+      .where('assignmentId', '==', ASSIGNMENT)
+      .get();
+    expect(stored.empty).toBe(true);
   });
 });
