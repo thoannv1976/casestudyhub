@@ -47,6 +47,8 @@ export const AUDIT_ACTIONS = [
   'ai.answers_generated',
   'ai.questions_suggested',
   'ai.questions_clustered',
+  'ai.case_insight_drafted',
+  'case.insight_published',
   'session.started',
   'presentation.drawn',
   'presentation.redrawn',

@@ -80,7 +80,7 @@ const ANSWER_RESPONSE_JSON_SCHEMA: Record<string, unknown> = {
   required: ['answers'],
 };
 
-async function caseMaterial(caseStudyId: string): Promise<AiFilePart[]> {
+export async function caseMaterial(caseStudyId: string): Promise<AiFilePart[]> {
   const caseStudy = await getCase(caseStudyId);
   if (!caseStudy) throw new AppError('NOT_FOUND', 'errors.caseNotFound');
 

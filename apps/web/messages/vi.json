@@ -384,7 +384,10 @@
     "redrawReasonTooLong": "Lý do tối đa 300 ký tự.",
     "quickScoreOutOfRange": "Điểm phải là số nguyên từ 1 đến 10.",
     "notAPresenter": "Chỉ chấm được thành viên của nhóm đang trình bày.",
-    "projectTemplateLocked": "Đã có nhóm nộp bài đồ án, nên không đổi mẫu đồ án được nữa."
+    "projectTemplateLocked": "Đã có nhóm nộp bài đồ án, nên không đổi mẫu đồ án được nữa.",
+    "tooFewQuestionsForInsight": "Case này mới có dưới ba câu hỏi - quá ít để rút ra điều gì.",
+    "caseInsightVersionTaken": "Vừa có người lưu phiên bản này. Tải lại trang để xem, rồi lưu lại.",
+    "cohortLabelRequired": "Hãy ghi báo cáo này của khoá/lớp nào."
   },
   "auth": {
     "signInTitle": "Đăng nhập",
@@ -1800,7 +1803,11 @@
     "handedInCount": "Đã nộp {done}/{total} mục bắt buộc",
     "dueOn": "Hạn {when}",
     "caseChosenWaiting": "Nhóm bạn đã chọn case. Ô nộp bài sẽ hiện ở đây khi giảng viên xác nhận và đặt hạn nộp.",
-    "eyebrow": "Lớp của tôi"
+    "eyebrow": "Lớp của tôi",
+    "earlierTitle": "Các khoá trước quan tâm nhất điều gì",
+    "earlierHint": "Những câu hỏi về case này được các khoá trước quan tâm nhiều nhất. Hãy chuẩn bị trước để trả lời.",
+    "earlierInterest": "{count, plural, =0 {} other {# quan tâm}}",
+    "earlierAll": "Xem toàn bộ câu hỏi và câu trả lời của case"
   },
   "studentBoard": {
     "yourGroup": "Nhóm của bạn: {group}",
@@ -1892,6 +1899,71 @@
       "caseDeadline": "Hạn nộp case study ({count} nhóm)",
       "caseChoiceDeadline": "Hạn chót để các nhóm chọn case",
       "projectDeadline": "Hạn nộp đồ án nhóm"
+    }
+  },
+  "caseKnowledge": {
+    "title": "Kho tri thức của case",
+    "purpose": "Những gì mọi lớp thuyết trình case này đã hỏi, quan tâm và hay hiểu sai - AI đọc và soạn nháp, thầy/cô sửa và lưu, để các khoá sau dùng tiếp.",
+    "open": "Kho tri thức",
+    "draftTitle": "Soạn nháp bằng AI",
+    "draftHint": "AI đọc tài liệu case, toàn bộ {count} câu hỏi kèm mức độ quan trọng, các câu trả lời đã chốt và nhận xét chấm điểm, rồi soạn nháp mọi phần bên dưới. Chưa có gì được lưu cho tới khi thầy/cô bấm lưu.",
+    "draftButton": "Soạn nháp từ các câu hỏi",
+    "drafted": "{model} đã soạn nháp. Thầy/cô đọc, sửa chỗ chưa đồng ý, rồi lưu.",
+    "basis": "Đọc từ {questions} câu hỏi, {classes} lớp, {comments} nhận xét chấm; {notInCase} câu case không trả lời được",
+    "topicsTitle": "Các lớp đã hỏi về điều gì",
+    "topicsNone": "Chưa có chủ đề. Soạn nháp bằng AI, hoặc lưu mà không có chủ đề.",
+    "topicTitle": "Chủ đề",
+    "topicSummary": "Sinh viên muốn biết điều gì",
+    "topicQuestions": "{count} câu hỏi",
+    "weight": "mức quan trọng {weight}",
+    "remove": "Bỏ",
+    "lists": {
+      "misconceptions": "Chỗ sinh viên hay hiểu sai",
+      "caseGaps": "Chỗ case còn thiếu dữ liệu",
+      "discussionQuestions": "Câu hỏi thảo luận cho lớp sau",
+      "caseAdditions": "Nên bổ sung vào case hoặc ghi chú giảng dạy"
+    },
+    "oneLine": "Mỗi dòng một ý.",
+    "faqTitle": "Câu hỏi lớp nào cũng hỏi",
+    "faqHint": "Kèm câu trả lời nên dùng. Chia sẻ cho các khoá sau nếu thầy/cô chọn, và trợ giảng AI sẽ trả lời thống nhất với phần này.",
+    "faqQuestion": "Câu hỏi",
+    "faqAnswer": "Câu trả lời",
+    "faqAdd": "Thêm câu hỏi",
+    "publishTitle": "Lưu phiên bản",
+    "cohortLabel": "Báo cáo này của khoá/lớp nào",
+    "cohortHint": "Ví dụ: ECOM OCT 2026",
+    "share": "Cho sinh viên các khoá sau xem câu hỏi thảo luận và câu hỏi thường gặp",
+    "publishHint": "Mỗi lần lưu tạo một phiên bản mới. Phiên bản cũ giữ nguyên và vẫn tải về được.",
+    "publish": "Lưu thành phiên bản {version}",
+    "published": "Đã lưu phiên bản {version}.",
+    "versionsTitle": "Các phiên bản đã lưu",
+    "versionsNone": "Chưa lưu phiên bản nào.",
+    "shared": "đã chia sẻ cho sinh viên",
+    "exportDocx": "Word",
+    "exportCsv": "Tải kho câu hỏi (Excel)",
+    "sharedTitle": "Từ các khoá trước",
+    "sharedHint": "Giảng viên tổng hợp từ những gì lớp {cohort} đã hỏi.",
+    "export": {
+      "question": "Câu hỏi",
+      "type": "Loại",
+      "importance": "Mức quan trọng",
+      "interest": "Quan tâm",
+      "answer": "Câu trả lời",
+      "notInCase": "Case không nói tới",
+      "notAnswered": "Chưa có câu trả lời",
+      "yes": "có",
+      "none": "Chưa ghi nhận gì.",
+      "versionLine": "Phiên bản {version} · {cohort} · {by} lưu ngày {when}",
+      "noVersion": "Chưa có phiên bản nào được lưu",
+      "basis": "Đọc từ {questions} câu hỏi, {classes} lớp và {comments} nhận xét chấm; case không trả lời được {notInCase} câu.",
+      "topics": "Các lớp đã hỏi về điều gì",
+      "weight": "mức quan trọng {weight}",
+      "misconceptions": "Chỗ sinh viên hay hiểu sai",
+      "caseGaps": "Chỗ case còn thiếu dữ liệu",
+      "discussionQuestions": "Câu hỏi thảo luận cho lớp sau",
+      "caseAdditions": "Nên bổ sung vào case hoặc ghi chú giảng dạy",
+      "faq": "Câu hỏi lớp nào cũng hỏi",
+      "bank": "Kho câu hỏi ({count} câu)"
     }
   }
 }

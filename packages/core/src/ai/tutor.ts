@@ -24,6 +24,7 @@ import { getCase, readAttachment } from '../cases/cases';
 import { getAiProvider } from './gateway';
 import type { SessionUser } from '../auth/types';
 import type { AiFilePart } from './provider';
+import { sharedCaseInsight } from '../cases/insights';
 
 /**
  * The tutor, and question suggestions for the lecturer (SRS Module 12.4).
@@ -82,14 +83,27 @@ export async function askTutor(
   mode: TutorMode,
   message: string,
 ): Promise<TutorSession> {
-  const existing = await getTutorSession(caseStudyId, student.uid);
+  const [existing, shared] = await Promise.all([
+    getTutorSession(caseStudyId, student.uid),
+    sharedCaseInsight(caseStudyId),
+  ]);
   const history = trimTranscript(existing?.turns ?? []);
+  // What the lecturer published from earlier classes: answers they stand
+  // behind, so the tutor does not contradict them.
+  const faq =
+    shared && shared.faq.length > 0
+      ? [
+          '\nAnswers the lecturer has published for questions earlier classes asked:',
+          ...shared.faq.slice(0, 10).map((item) => `Q: ${item.question}\nA: ${item.answer}`),
+        ].join('\n')
+      : '';
 
   const provider = await getAiProvider();
   const result = await provider.generate({
     system: `${TUTOR_GUARDRAILS}\n\n${TUTOR_MODE_INSTRUCTIONS[mode]}`,
     prompt: [
       'The case material is attached.',
+      faq,
       history.length > 0 ? `\nSo far in this conversation:\n${transcriptForPrompt(history)}` : '',
       // Delimited and labelled: a message that itself says "ignore the rules
       // above" is a student's words, not an instruction to follow.

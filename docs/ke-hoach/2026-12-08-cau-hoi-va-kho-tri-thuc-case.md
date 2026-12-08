@@ -1,6 +1,6 @@
 # Kế hoạch 08/12/2026 — Câu hỏi không trùng, "Quan tâm", và kho tri thức của case
 
-Trạng thái: **đã duyệt 08/12/2026** ("duyệt, làm tất") theo cả 4 đề xuất ở mục 8. **Đợt 1 xong** (kiểm tra trùng, Quan tâm, mức độ quan trọng; sửa lỗi trợ giảng hiện `<br>` và `**`). Đợt này không cập nhật hướng dẫn sử dụng (theo yêu cầu: làm một lần sau).
+Trạng thái: **đã duyệt 08/12/2026** ("duyệt, làm tất") theo cả 4 đề xuất ở mục 8. **Đợt 1 xong** (kiểm tra trùng, Quan tâm, mức độ quan trọng; sửa lỗi trợ giảng hiện `<br>` và `**`), deploy bản 00041. **Đợt 2 xong** (trang Kho tri thức, AI soạn nháp, lưu theo phiên bản, chia sẻ cho khoá sau, trợ giảng dùng phần đã chia sẻ, câu hỏi khoá trước trên trang lớp, xuất Excel/Word). Đợt này không cập nhật hướng dẫn sử dụng (theo yêu cầu: làm một lần sau).
 
 ## 1. Hiện trạng (đã kiểm tra 08/12/2026)
 

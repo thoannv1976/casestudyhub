@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import {
+  listCaseQuestions,
   choosableCases,
   classParticipation,
   findSessionForAssignment,
@@ -110,18 +111,22 @@ export default async function StudentClassPage({
 
   const cards = await Promise.all(
     assignments.map(async (assignment) => {
-      const [submissions, caseStudy, policy] = await Promise.all([
+      const [submissions, caseStudy, policy, bank] = await Promise.all([
         listSubmissions(assignment.id),
         getCase(assignment.caseStudyId),
         // The version this assignment froze, so two cases set under two
         // frameworks each ask for what they actually asked for.
         policyOfAssignment(assignment),
+        listCaseQuestions(assignment.caseStudyId, { forOtherCohort: true }),
       ]);
       return {
         assignment,
         submissions,
         caseStudy,
         policy,
+        // What earlier classes most wanted to know about this case, heaviest
+        // first: the questions this group should expect, to prepare for.
+        earlier: bank.filter((question) => question.classId !== classId).slice(0, 5),
         // The server decides whether the window has closed, so every viewer
         // sees the same answer whatever their device clock says.
         overdue: lateAtServerTime(assignment),
@@ -318,6 +323,33 @@ export default async function StudentClassPage({
                 canSubmit={user.role === 'student'}
                 overdue={card.overdue}
               />
+              {card.earlier.length > 0 ? (
+                <div
+                  className="mt-5 rounded-xl bg-[var(--tint-case-bg)] p-4"
+                  data-testid="earlier-questions"
+                >
+                  <h3 className="text-base font-semibold">{tPage('earlierTitle')}</h3>
+                  <p className="text-muted mt-1 text-sm">{tPage('earlierHint')}</p>
+                  <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm">
+                    {card.earlier.map((question) => (
+                      <li key={question.id}>
+                        {question.text}
+                        <span className="text-muted ml-2 text-xs">
+                          {tPage('earlierInterest', {
+                            count: question.upvotes + question.interestLater,
+                          })}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                  <Link
+                    href={`/cases/${card.assignment.caseStudyId}`}
+                    className="text-brand-600 dark:text-brand-300 mt-3 inline-block text-sm font-medium underline"
+                  >
+                    {tPage('earlierAll')}
+                  </Link>
+                </div>
+              ) : null}
             </div>
           ))}
         </div>

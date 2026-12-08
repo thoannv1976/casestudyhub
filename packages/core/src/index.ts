@@ -19,6 +19,7 @@ export * from './groups/groups';
 export * from './case-selection/case-selection';
 export * from './case-selection/case-set';
 export * from './cases/cases';
+export * from './cases/insights';
 export * from './assignments/assignments';
 export * from './assignments/class-deadline';
 export * from './projects/projects';

@@ -1713,6 +1713,73 @@ test('only staff can ask the model to answer a bank', async ({ page }) => {
   expect(response.status()).toBe(403);
 });
 
+test('a lecturer publishes what the case taught this class, and a later reader sees what was shared', async ({
+  page,
+}) => {
+  await signIn(page, LECTURER.email, LECTURER.newPassword);
+  await page.goto('/en/cases');
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: `CASE${RUN}` })
+    .getByRole('link', { name: 'Question bank' })
+    .click();
+  await page.waitForURL(/\/cases\/.+/);
+  const caseId = (new URL(page.url()).pathname.split('/cases/')[1] ?? '').replace(/\/$/, '');
+
+  await page.getByTestId('knowledge-link').click();
+  await page.waitForURL(/\/knowledge$/);
+  await expect(page.getByRole('heading', { name: 'Case knowledge', level: 1 })).toBeVisible();
+  // No model in this run: the lecturer writes the reading themselves.
+  await expect(page.getByTestId('knowledge-draft')).toContainText('No AI model is configured');
+
+  await page.locator('#misconceptions').fill('Revenue is not the same as merchandise volume.');
+  await page.locator('#discussionQuestions').fill('Which figure would change your recommendation?');
+  await page.getByRole('button', { name: 'Add a question' }).click();
+  await page.getByLabel('Question', { exact: true }).fill('Is the marketplace more profitable?');
+  await page.getByLabel('Answer', { exact: true }).fill('Yes: its margin is higher than retail.');
+  await page.locator('#cohortLabel').fill(`E2E ${RUN}`);
+  await page.getByRole('button', { name: 'Publish as version 1' }).click();
+
+  await expect(page.getByText('Published as version 1.')).toBeVisible();
+  const versions = page.getByTestId('knowledge-versions');
+  await expect(versions).toContainText(`E2E ${RUN}`);
+  await expect(versions).toContainText('shared with students');
+
+  // Taken away as Excel and Word, without a name in either.
+  const csv = await page.request.get(`/api/cases/${caseId}/insights/export?format=csv&locale=en`);
+  expect(csv.status()).toBe(200);
+  expect(csv.headers()['content-type']).toContain('text/csv');
+  const csvText = await csv.text();
+  expect(csvText).toContain('outearns retail');
+  expect(csvText).not.toContain(AUDIENCE.fullName);
+  const docx = await page.request.get(
+    `/api/cases/${caseId}/insights/export?format=docx&version=1&locale=en`,
+  );
+  expect(docx.status()).toBe(200);
+  expect(docx.headers()['content-type']).toContain('wordprocessingml');
+
+  await signOut(page);
+  await signIn(page, AUDIENCE.email, AUDIENCE.password);
+  await page.goto(`/en/cases/${caseId}`);
+  const shared = page.getByTestId('shared-knowledge');
+  await expect(shared).toContainText('Which figure would change your recommendation?');
+  await expect(shared).toContainText('Is the marketplace more profitable?');
+  // The lecturer's own notes on where students went wrong are not shared.
+  await expect(shared).not.toContainText('merchandise volume');
+
+  // And a student can neither publish nor take the bank away.
+  expect((await page.request.get(`/api/cases/${caseId}/insights/export?format=csv`)).status()).toBe(
+    403,
+  );
+  expect(
+    (
+      await page.request.post(`/api/cases/${caseId}/insights`, {
+        data: { action: 'publish', cohortLabel: 'x', ...{} },
+      })
+    ).status(),
+  ).toBe(403);
+});
+
 /**
  * Reporting and the student's own record (SRS Module 14). Everything here is a
  * reading of decisions already made; nothing on these pages changes a mark.

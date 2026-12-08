@@ -384,7 +384,10 @@
     "redrawReasonTooLong": "The reason can be at most 300 characters.",
     "quickScoreOutOfRange": "A score must be a whole number from 1 to 10.",
     "notAPresenter": "Only members of the presenting group can be scored.",
-    "projectTemplateLocked": "A group has already handed in project work, so the project brief can no longer be changed."
+    "projectTemplateLocked": "A group has already handed in project work, so the project brief can no longer be changed.",
+    "tooFewQuestionsForInsight": "There are fewer than three questions about this case yet - too few to read a pattern from.",
+    "caseInsightVersionTaken": "Somebody published this version a moment ago. Reload to see it, then publish again.",
+    "cohortLabelRequired": "Say which class this reading is of."
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -1800,7 +1803,11 @@
     "handedInCount": "{done} of {total} required items handed in",
     "dueOn": "Due {when}",
     "caseChosenWaiting": "Your group has chosen its case. The hand-in form appears here once the lecturer confirms it and sets the deadline.",
-    "eyebrow": "My class"
+    "eyebrow": "My class",
+    "earlierTitle": "What earlier classes most wanted to know",
+    "earlierHint": "The questions about this case that mattered most to the classes before yours. Expect them, and prepare.",
+    "earlierInterest": "{count, plural, =0 {} one {# interested} other {# interested}}",
+    "earlierAll": "All questions and answers about this case"
   },
   "studentBoard": {
     "yourGroup": "Your group: {group}",
@@ -1892,6 +1899,71 @@
       "caseDeadline": "Case study deadline ({count, plural, one {# group} other {# groups}})",
       "caseChoiceDeadline": "Last moment for groups to choose a case",
       "projectDeadline": "Group project deadline"
+    }
+  },
+  "caseKnowledge": {
+    "title": "Case knowledge",
+    "purpose": "What every class that presented this case asked, cared about and got wrong - read by the model, corrected and published by you, for the classes that come next.",
+    "open": "Case knowledge",
+    "draftTitle": "Draft with AI",
+    "draftHint": "The model reads the case, all {count} questions with how much each mattered, the answers settled so far and the marking comments, then drafts every section below. Nothing is published until you publish it.",
+    "draftButton": "Draft from the questions",
+    "drafted": "Drafted by {model}. Read it, change what you disagree with, then publish.",
+    "basis": "Read from {questions} questions, {classes} classes, {comments} marking comments; {notInCase} questions the case could not answer",
+    "topicsTitle": "What the classes asked about",
+    "topicsNone": "No topics yet. Draft with AI, or publish without them.",
+    "topicTitle": "Topic",
+    "topicSummary": "What students wanted to know",
+    "topicQuestions": "{count, plural, one {# question} other {# questions}}",
+    "weight": "importance {weight}",
+    "remove": "Remove",
+    "lists": {
+      "misconceptions": "Where students went wrong",
+      "caseGaps": "What the case is missing",
+      "discussionQuestions": "Questions for the next class",
+      "caseAdditions": "Additions to the case or teaching note"
+    },
+    "oneLine": "One item per line.",
+    "faqTitle": "Questions every class asks",
+    "faqHint": "With the answer to give. Shared with later classes if you choose, and the AI tutor answers in line with them.",
+    "faqQuestion": "Question",
+    "faqAnswer": "Answer",
+    "faqAdd": "Add a question",
+    "publishTitle": "Publish",
+    "cohortLabel": "Which class this reading is of",
+    "cohortHint": "For example: ECOM OCT 2026",
+    "share": "Show the questions for the next class and the common questions to students of later classes",
+    "publishHint": "Each publish makes a new version. Earlier versions are kept as they were and can still be downloaded.",
+    "publish": "Publish as version {version}",
+    "published": "Published as version {version}.",
+    "versionsTitle": "Published versions",
+    "versionsNone": "Nothing published yet.",
+    "shared": "shared with students",
+    "exportDocx": "Word",
+    "exportCsv": "Download the question bank (Excel)",
+    "sharedTitle": "From earlier classes",
+    "sharedHint": "Published by your lecturer from what the class of {cohort} asked.",
+    "export": {
+      "question": "Question",
+      "type": "Type",
+      "importance": "Importance",
+      "interest": "Interested",
+      "answer": "Answer",
+      "notInCase": "Not in the case",
+      "notAnswered": "Not answered yet",
+      "yes": "yes",
+      "none": "Nothing recorded.",
+      "versionLine": "Version {version} · {cohort} · published by {by} on {when}",
+      "noVersion": "No published reading yet",
+      "basis": "Read from {questions} questions, {classes} classes and {comments} marking comments; the case could not answer {notInCase} questions.",
+      "topics": "What the classes asked about",
+      "weight": "importance {weight}",
+      "misconceptions": "Where students went wrong",
+      "caseGaps": "What the case is missing",
+      "discussionQuestions": "Questions for the next class",
+      "caseAdditions": "Additions to the case or teaching note",
+      "faq": "Questions every class asks",
+      "bank": "The question bank ({count} questions)"
     }
   }
 }

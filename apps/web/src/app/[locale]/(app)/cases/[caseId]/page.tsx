@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import {
   caseVotesOf,
+  sharedCaseInsight,
   aiIsAvailable,
   assertCanReadCase,
   getCase,
@@ -14,6 +15,7 @@ import { officialAnswer } from '@casestudyhub/shared';
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
 import { Badge, Card, CardTitle } from '@/components/ui/card';
 import { Alert } from '@/components/ui/form';
+import { Link } from '@/i18n/navigation';
 import { AnswerBank } from './answer-bank';
 import { InterestButton } from './interest-button';
 import { CaseEditor } from './case-editor';
@@ -55,6 +57,7 @@ export default async function CaseKnowledgePage({
   const tTutor = await getTranslations('tutor');
   const tSuggestions = await getTranslations('suggestions');
   const tError = await getTranslations('errors');
+  const tKnowledge = await getTranslations('caseKnowledge');
 
   const caseStudy = await getCase(caseId);
   if (!caseStudy) notFound();
@@ -71,6 +74,8 @@ export default async function CaseKnowledgePage({
   const questions = await listCaseQuestions(caseId, { forOtherCohort: !isStaff });
   const versions = isStaff ? await listCaseVersions(caseId) : [];
   const myMarks = new Set(await caseVotesOf(user.uid, caseId));
+  // What the lecturer published from earlier classes; staff edit it on its own page.
+  const shared = isStaff ? null : await sharedCaseInsight(caseId);
 
   const aiAvailable = await aiIsAvailable();
   // A tutor conversation belongs to one student, and is loaded for them only.
@@ -90,10 +95,55 @@ export default async function CaseKnowledgePage({
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="page-title">{caseStudy.title}</h1>
-        <p className="text-muted mt-2 font-mono text-sm">{caseStudy.caseCode}</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="page-title">{caseStudy.title}</h1>
+          <p className="text-muted mt-2 font-mono text-sm">{caseStudy.caseCode}</p>
+        </div>
+        {isStaff ? (
+          <Link
+            href={`/cases/${caseId}/knowledge`}
+            className="bg-accent-500 hover:bg-accent-600 inline-flex h-10 items-center rounded-lg px-4 text-sm font-semibold text-white"
+            data-testid="knowledge-link"
+          >
+            {tKnowledge('open')}
+          </Link>
+        ) : null}
       </div>
+
+      {shared ? (
+        <Card tint="class" testId="shared-knowledge">
+          <CardTitle icon="book" tone="class">
+            {tKnowledge('sharedTitle')}
+          </CardTitle>
+          <p className="text-muted mt-2 text-sm">
+            {tKnowledge('sharedHint', { cohort: shared.cohortLabel })}
+          </p>
+          {shared.discussionQuestions.length > 0 ? (
+            <div className="mt-4">
+              <h3 className="text-sm font-semibold">{tKnowledge('lists.discussionQuestions')}</h3>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+                {shared.discussionQuestions.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {shared.faq.length > 0 ? (
+            <div className="mt-4">
+              <h3 className="text-sm font-semibold">{tKnowledge('faqTitle')}</h3>
+              <dl className="mt-2 space-y-3 text-sm">
+                {shared.faq.map((item) => (
+                  <div key={item.question}>
+                    <dt className="font-medium">{item.question}</dt>
+                    <dd className="text-muted mt-1">{item.answer}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ) : null}
+        </Card>
+      ) : null}
 
       <Card>
         <CardTitle>{t('title')}</CardTitle>

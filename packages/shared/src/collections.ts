@@ -36,6 +36,13 @@ export const COLLECTIONS = {
   /** The model's grouping of one presentation's questions into themes. */
   questionClusters: 'questionClusters',
   questionResponses: 'questionResponses',
+  /**
+   * What a case taught its classes: published readings, one document per
+   * version (`${caseId}__v${n}`), written with create and never overwritten.
+   */
+  caseInsights: 'caseInsights',
+  /** The model's draft of the next reading, one per case, replaced each time. */
+  caseInsightDrafts: 'caseInsightDrafts',
   peerReviews: 'peerReviews',
   aiAssessments: 'aiAssessments',
   aiTutorSessions: 'aiTutorSessions',
