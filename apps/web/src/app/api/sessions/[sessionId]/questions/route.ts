@@ -4,6 +4,7 @@ import {
   answerQuestionSchema,
   answerWindowOpen,
   askQuestionSchema,
+  checkQuestionSchema,
   redactForViewer,
 } from '@casestudyhub/shared';
 import {
@@ -11,6 +12,7 @@ import {
   answerQuestion,
   askQuestion,
   assertCanViewClass,
+  checkQuestionSimilarity,
   findMembership,
   getSession,
   getUserProfile,
@@ -60,8 +62,9 @@ export async function GET(
 }
 
 /**
- * One endpoint for the four things that happen on the wall: asking, voting,
- * the group choosing what to answer, and recording the answer given.
+ * One endpoint for what happens on the wall: checking a question before it is
+ * sent, asking, marking interest, the group choosing what to answer, and
+ * recording the answer given.
  */
 export async function POST(
   request: NextRequest,
@@ -96,9 +99,19 @@ export async function POST(
             text: input.text,
             roleId: input.roleId,
             anonymousToClass: input.anonymousToClass,
+            similarToId: input.similarToId,
+            similarSource: input.similarSource,
+            similarCheckedBy: input.similarCheckedBy,
           },
         );
         return NextResponse.json({ question }, { status: 201 });
+      }
+
+      case 'check': {
+        // Nothing is stored: the asker is shown what looks like theirs and
+        // decides. The presenting group is refused at 'ask', not here.
+        const input = checkQuestionSchema.parse(body);
+        return NextResponse.json(await checkQuestionSimilarity(caller, sessionId, input.text));
       }
 
       case 'upvote': {

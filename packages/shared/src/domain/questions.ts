@@ -78,7 +78,23 @@ export const classQuestionSchema = z.object({
   roleId: presentationRoleIdSchema.nullable().default(null),
   category: questionCategorySchema,
   text: z.string().trim().min(10, 'errors.questionTooShort').max(1000, 'errors.questionTooLong'),
+  /** "Quan tâm" from the class that asked it. */
   upvotes: z.number().int().nonnegative().default(0),
+  /**
+   * "Quan tâm" from later cohorts reading the case's bank, kept apart so the
+   * class that asked keeps its own count and the case keeps the running one.
+   */
+  interestLater: z.number().int().nonnegative().default(0),
+  /**
+   * Sent although it looked like this other question: the asker was shown it
+   * and chose to send their own. The lecturer sees the link; nothing else
+   * changes - it still counts as the student's question.
+   */
+  similarToId: z.string().min(1).optional(),
+  /** Whether that other question was asked in this session or by an earlier cohort. */
+  similarSource: z.enum(['session', 'bank']).optional(),
+  /** What judged them alike: a model reading the meaning, or the words alone. */
+  similarCheckedBy: z.enum(['ai', 'words']).optional(),
   status: questionStatusSchema,
   answerText: z.string().max(4000).optional(),
   answeredByUid: z.string().optional(),
@@ -146,10 +162,20 @@ export function officialAnswer(
   return null;
 }
 
-/** A question as a student may receive it: the model's unsettled draft removed. */
+/**
+ * A question as a student may receive it: the model's unsettled draft removed,
+ * and the lecturer's note that it repeats another question - that note is for
+ * the lecturer reading the wall, not for the class to judge a classmate by.
+ */
 export function withoutAiSuggestion(question: ClassQuestion): ClassQuestion {
-  if (!question.aiSuggestion) return question;
-  const { aiSuggestion: _dropped, ...rest } = question;
+  if (!question.aiSuggestion && !question.similarToId) return question;
+  const {
+    aiSuggestion: _dropped,
+    similarToId: _similar,
+    similarSource: _source,
+    similarCheckedBy: _checked,
+    ...rest
+  } = question;
   return rest as ClassQuestion;
 }
 
@@ -162,8 +188,42 @@ export const askQuestionSchema = z.object({
     .min(10, 'errors.questionTooShort')
     .max(1000, 'errors.questionTooLong'),
   anonymousToClass: z.boolean().default(true),
+  /** Set when the asker was shown a similar question and sent theirs anyway. */
+  similarToId: z.string().min(1).max(200).optional(),
+  similarSource: z.enum(['session', 'bank']).optional(),
+  similarCheckedBy: z.enum(['ai', 'words']).optional(),
 });
 export type AskQuestionRequest = z.input<typeof askQuestionSchema>;
+
+/** "Has this been asked already?" - asked before sending, never stored. */
+export const checkQuestionSchema = z.object({
+  text: z
+    .string({ error: 'errors.questionTooShort' })
+    .trim()
+    .min(10, 'errors.questionTooShort')
+    .max(1000, 'errors.questionTooLong'),
+});
+
+/** One question that looks like the one about to be sent, as the asker may see it. */
+export interface SimilarQuestion {
+  id: string;
+  text: string;
+  /** Asked in this presentation, or by an earlier cohort about the same case. */
+  source: 'session' | 'bank';
+  /** Interest so far, every cohort counted. */
+  interest: number;
+  /** The answer a reader is given, if there is one; never an unsettled AI draft. */
+  answer: string | null;
+  /** Whether this viewer has already marked it. */
+  interested: boolean;
+}
+
+export interface SimilarityCheck {
+  matches: SimilarQuestion[];
+  /** One sentence suggesting a deeper angle, when a model was asked; else null. */
+  deeperAngle: string | null;
+  checkedBy: 'ai' | 'words';
+}
 
 export const answerQuestionSchema = z.object({
   questionId: z.string().min(1),

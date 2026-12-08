@@ -2,7 +2,12 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import type { ClassQuestion, QuestionClusterSet } from '@casestudyhub/shared';
+import {
+  duplicateCounts,
+  questionImportance,
+  type ClassQuestion,
+  type QuestionClusterSet,
+} from '@casestudyhub/shared';
 import type { SessionAskers } from '@casestudyhub/core';
 import { useRouter } from '@/i18n/navigation';
 import { Alert, Button } from '@/components/ui/form';
@@ -77,6 +82,16 @@ export function QuestionBoard({
   }
 
   const byId = new Map(questions.map((question) => [question.id, question]));
+  // How much each question matters: interest, repeats folded into it, the
+  // lecturer's mark. The same weighing the wall sorts by.
+  const repeats = duplicateCounts(questions);
+  const importance = (question: ClassQuestion) =>
+    questionImportance({
+      upvotes: question.upvotes,
+      interestLater: question.interestLater,
+      duplicates: repeats.get(question.id) ?? 0,
+      featured: question.featuredQuestion,
+    });
 
   return (
     <div className="space-y-6">
@@ -140,7 +155,18 @@ export function QuestionBoard({
               <div key={cluster.title} className="surface-card rounded-xl p-4">
                 {/* Written by the model, in the language the questions were
                     asked in: content, like the questions themselves. */}
-                <h3 className="text-sm font-semibold">{cluster.title}</h3>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="text-sm font-semibold">{cluster.title}</h3>
+                  <span className="text-muted text-xs" data-testid="cluster-weight">
+                    {t('clusterWeight', {
+                      questions: cluster.questionIds.length,
+                      weight: cluster.questionIds.reduce((sum, id) => {
+                        const question = byId.get(id);
+                        return sum + (question ? importance(question) : 0);
+                      }, 0),
+                    })}
+                  </span>
+                </div>
                 <ul className="mt-2 space-y-1 text-sm">
                   {cluster.questionIds.map((id) => (
                     <li key={id}>{byId.get(id)?.text ?? id}</li>
@@ -172,14 +198,32 @@ export function QuestionBoard({
                     <span className="font-mono">{question.askedByStudentId}</span>{' '}
                     {question.askedByName}
                   </span>
-                  {question.upvotes > 0 ? (
-                    <span className="text-muted text-xs">
-                      {t('upvotes', { count: question.upvotes })}
-                    </span>
+                  <span className="text-muted text-xs" data-testid="question-weight">
+                    {t('weight', {
+                      weight: importance(question),
+                      interest: question.upvotes + question.interestLater,
+                      repeats: repeats.get(question.id) ?? 0,
+                    })}
+                  </span>
+                  {question.similarToId ? (
+                    <Badge tone="warning">
+                      {question.similarSource === 'bank'
+                        ? tQuestions('similar.badgeBank')
+                        : tQuestions('similar.badgeSession')}
+                    </Badge>
                   ) : null}
                   {question.status === 'answered' ? <Badge>{t('answeredAloud')}</Badge> : null}
                 </div>
                 <p className="mt-2 text-sm">{question.text}</p>
+                {question.similarToId ? (
+                  <p className="text-muted mt-1 text-xs">
+                    {byId.get(question.similarToId)
+                      ? tQuestions('similar.sameAs', {
+                          text: byId.get(question.similarToId)!.text.slice(0, 120),
+                        })
+                      : tQuestions('similar.sameAsEarlier')}
+                  </p>
+                ) : null}
                 {question.answerText ? (
                   <div className="mt-3 border-l-2 border-[var(--border-subtle)] pl-3">
                     <p className="text-sm">{question.answerText}</p>

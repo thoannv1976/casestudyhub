@@ -20,6 +20,7 @@ function question(overrides: Partial<ClassQuestion> = {}): ClassQuestion {
     category: 'clarification',
     text: 'A question long enough to be real.',
     upvotes: 0,
+    interestLater: 0,
     status: 'submitted',
     answeredByAi: false,
     featuredQuestion: false,

@@ -543,11 +543,11 @@ test('class', async ({ page, browser, baseURL }) => {
   await shot(page, 's12-question-wall', [
     { target: mine.first(), note: 'Your question on the wall.' },
     {
-      target: theirs.getByRole('button', { name: /Upvote/ }),
-      note: 'Upvote the questions you also want answered.',
+      target: theirs.getByRole('button', { name: /Interested/ }),
+      note: 'Mark the questions you also want answered.',
     },
   ]);
-  await theirs.getByRole('button', { name: /Upvote/ }).click();
+  await theirs.getByRole('button', { name: /Interested/ }).click();
 
   await caption(page, 'Score the group, 1 to 10');
   const quick = page.getByTestId('quick-review');

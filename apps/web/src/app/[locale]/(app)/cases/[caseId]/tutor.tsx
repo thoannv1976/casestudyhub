@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { TUTOR_MODES, type TutorMode, type TutorSession } from '@casestudyhub/shared';
 import { Alert, Button, Field, Select, Textarea } from '@/components/ui/form';
+import { PlainText } from '@/components/ui/plain-text';
 
 /**
  * The tutor a student can talk to about this case.
@@ -88,7 +89,7 @@ export function Tutor({
                 {turn.role === 'student' ? t('you') : t('tutorLabel')}
                 {turn.mode ? ` · ${t(`modes.${turn.mode}.name`)}` : ''}
               </p>
-              <p className="mt-1 whitespace-pre-wrap">{turn.text}</p>
+              <PlainText text={turn.text} className="mt-1" />
             </li>
           ))}
         </ol>

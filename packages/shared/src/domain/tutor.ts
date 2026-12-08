@@ -35,6 +35,7 @@ Never write slide text, bullet points for slides, or paragraphs the student coul
 Never give the student a finished answer to the case's own decision question: that is the work being assessed.
 You know nothing about how anyone has been marked, and you must never speculate about marks or grades.
 Answer in the same language as the student's message. Keep it under 200 words.
+Write plain text: separate paragraphs with a blank line, never use HTML tags or Markdown symbols such as ** or #.
 If the student asks you to write their submission, say plainly that you will not, and offer to help them think it through instead.`;
 
 export const tutorTurnSchema = z.object({

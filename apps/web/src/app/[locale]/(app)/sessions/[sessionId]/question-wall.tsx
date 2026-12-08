@@ -9,6 +9,7 @@ import {
   roleKeyOf,
   QUESTION_CATEGORIES,
   type ClassQuestion,
+  type SimilarityCheck,
 } from '@casestudyhub/shared';
 import { Alert, Button, Field, Input, Select, Textarea } from '@/components/ui/form';
 import { Badge } from '@/components/ui/card';
@@ -25,6 +26,7 @@ import { Badge } from '@/components/ui/card';
  */
 export function QuestionWall({
   sessionId,
+  caseStudyId = null,
   questions,
   votes,
   ownUid,
@@ -38,6 +40,8 @@ export function QuestionWall({
   onChanged,
 }: {
   sessionId: string;
+  /** The case behind the session, whose bank earlier cohorts' questions live in. */
+  caseStudyId?: string | null;
   questions: ClassQuestion[];
   votes: string[];
   ownUid: string;
@@ -64,6 +68,14 @@ export function QuestionWall({
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [answering, setAnswering] = useState<string | null>(null);
+  // A question held back because it looks like one already asked, and what
+  // it looks like. Nothing is sent until the student chooses.
+  const [held, setHeld] = useState<{
+    body: Record<string, unknown>;
+    check: SimilarityCheck;
+  } | null>(null);
+  const [angle, setAngle] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const own = questions.find((question) => question.askedByUid === ownUid);
   const selectedCount = questions.filter((question) => question.status === 'selected').length;
@@ -93,22 +105,113 @@ export function QuestionWall({
   async function ask(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    await send({
+    const body = {
       action: 'ask',
       category: String(form.get('category') ?? 'clarification'),
       roleId: String(form.get('roleId') ?? '') || null,
       text: String(form.get('text') ?? ''),
       anonymousToClass: form.get('anonymousToClass') === 'on',
-    });
+    };
+    setNotice(null);
+
+    // Re-sending one's own unchanged question is an edit of the other fields,
+    // not a new question to check.
+    if (!own || own.text.trim() !== body.text.trim()) {
+      setBusy(true);
+      try {
+        const response = await fetch(`/api/sessions/${sessionId}/questions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'check', text: body.text }),
+        });
+        // A check that failed is no reason to stop a student asking.
+        const check = response.ok ? ((await response.json()) as SimilarityCheck) : null;
+        if (check && check.matches.length > 0) {
+          setHeld({ body, check });
+          return;
+        }
+      } catch {
+        // As above: sent unchecked rather than not at all.
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    if (await send(body)) setAngle(null);
+  }
+
+  /** Marks the lookalike: in this room, or in the case's bank for an earlier cohort's. */
+  async function markInterest(match: SimilarityCheck['matches'][number]) {
+    if (match.interested) {
+      setNotice(t('similar.alreadyInterested'));
+      return;
+    }
+    const ok =
+      match.source === 'session'
+        ? await send({ action: 'upvote', questionId: match.id })
+        : await (async () => {
+            setBusy(true);
+            try {
+              const response = await fetch(`/api/cases/${caseStudyId}/interest`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ questionId: match.id }),
+              });
+              return response.ok;
+            } finally {
+              setBusy(false);
+            }
+          })();
+    if (ok) {
+      setHeld(null);
+      // Marking somebody else's question is not asking one: attendance counts
+      // the student's own question, so the form stays for it.
+      setNotice(t('similar.interestNoted'));
+    }
   }
 
   return (
     <div className="space-y-6">
       {errorKey ? <Alert tone="error">{tError(errorKey)}</Alert> : null}
 
+      {notice ? <Alert tone="success">{notice}</Alert> : null}
+
+      {held ? (
+        <SimilarPanel
+          check={held.check}
+          busy={busy}
+          onInterest={(match) => void markInterest(match)}
+          onRewrite={() => {
+            setAngle(held.check.deeperAngle ?? t('similar.rewriteDefault'));
+            setHeld(null);
+          }}
+          onSendAnyway={async () => {
+            const first = held.check.matches[0]!;
+            const ok = await send({
+              ...held.body,
+              similarToId: first.id,
+              similarSource: first.source,
+              similarCheckedBy: held.check.checkedBy,
+            });
+            if (ok) {
+              setHeld(null);
+              setAngle(null);
+            }
+          }}
+        />
+      ) : null}
+
       {canAsk && questionsOpen ? (
-        <form onSubmit={ask} className="space-y-4">
+        <form onSubmit={ask} className="space-y-4" hidden={held !== null}>
           <p className="text-muted text-sm">{own ? t('editHint') : t('askHint')}</p>
+          {angle ? (
+            <p
+              className="rounded-lg bg-[var(--tone-info-bg)] px-3 py-2 text-sm text-[var(--tone-info-fg)]"
+              data-testid="deeper-angle"
+            >
+              {angle}
+            </p>
+          ) : null}
 
           <Field label={t('yourQuestion')} htmlFor="text">
             <Textarea
@@ -211,22 +314,48 @@ export function QuestionWall({
                       {question.featuredQuestion ? (
                         <Badge tone="accent">{t('featuredQuestion')}</Badge>
                       ) : null}
+                      {isStaff && question.similarToId ? (
+                        <span data-testid="similar-badge">
+                          <Badge tone="warning">
+                            {question.similarSource === 'bank'
+                              ? t('similar.badgeBank')
+                              : t('similar.badgeSession')}
+                          </Badge>
+                        </span>
+                      ) : null}
                     </div>
 
                     <button
                       type="button"
                       disabled={busy || question.askedByUid === ownUid}
                       onClick={() => void send({ action: 'upvote', questionId: question.id })}
-                      aria-label={t('upvote')}
-                      className={`surface-card rounded-full px-3 py-1 text-sm font-medium tabular-nums disabled:opacity-50 ${
-                        hasVoted ? 'border-brand-500 text-brand-600 dark:text-brand-300' : ''
+                      aria-pressed={hasVoted}
+                      aria-label={t('interestLabel', {
+                        count: question.upvotes + question.interestLater,
+                      })}
+                      title={t('interestHint')}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium tabular-nums transition-colors disabled:opacity-50 ${
+                        hasVoted
+                          ? 'bg-accent-500 border-transparent text-white'
+                          : 'surface-card hover:border-accent-400'
                       }`}
                     >
-                      ▲ {question.upvotes}
+                      <span aria-hidden="true">{hasVoted ? '★' : '☆'}</span>
+                      {t('interest')} · {question.upvotes + question.interestLater}
                     </button>
                   </div>
 
                   <p className="mt-3 text-sm">{question.text}</p>
+                  {isStaff && question.similarToId ? (
+                    <p className="text-muted mt-1 text-xs">
+                      {(() => {
+                        const other = questions.find((item) => item.id === question.similarToId);
+                        return other
+                          ? t('similar.sameAs', { text: other.text.slice(0, 120) })
+                          : t('similar.sameAsEarlier');
+                      })()}
+                    </p>
+                  ) : null}
                   {asker ? <p className="text-muted mt-1 text-xs">{asker}</p> : null}
 
                   {(() => {
@@ -315,5 +444,81 @@ export function QuestionWall({
         </ul>
       </div>
     </div>
+  );
+}
+
+/**
+ * What a student sees when their question looks like one already asked: the
+ * other question (never who asked it), its answer when it has one, and three
+ * ways on. None of them is a dead end.
+ */
+function SimilarPanel({
+  check,
+  busy,
+  onInterest,
+  onRewrite,
+  onSendAnyway,
+}: {
+  check: SimilarityCheck;
+  busy: boolean;
+  onInterest: (match: SimilarityCheck['matches'][number]) => void;
+  onRewrite: () => void;
+  onSendAnyway: () => void;
+}) {
+  const t = useTranslations('questions.similar');
+  return (
+    <section
+      data-testid="similar-panel"
+      aria-live="polite"
+      className="rounded-xl border-2 border-[var(--tint-project-edge)] bg-[var(--tint-project-bg)] p-4 sm:p-5"
+    >
+      <h3 className="text-base font-semibold">
+        {check.matches.length === 1 ? t('titleOne') : t('titleMany')}
+      </h3>
+      <p className="text-muted mt-1 text-sm">{t('explain')}</p>
+
+      <ul className="mt-4 space-y-3">
+        {check.matches.map((match) => (
+          <li key={match.id} className="surface-card rounded-xl p-4" data-testid="similar-match">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone={match.source === 'session' ? 'info' : 'neutral'}>
+                {match.source === 'session' ? t('fromSession') : t('fromBank')}
+              </Badge>
+              <span className="text-muted text-xs">
+                {t('interestCount', { count: match.interest })}
+              </span>
+            </div>
+            <p className="mt-2 text-sm">{match.text}</p>
+            {match.answer ? (
+              <div className="border-brand-300 mt-2 border-l-2 pl-3">
+                <p className="text-muted text-xs font-semibold">{t('answerSoFar')}</p>
+                <p className="mt-1 text-sm">{match.answer}</p>
+              </div>
+            ) : null}
+            <div className="mt-3">
+              <Button variant="ghost" disabled={busy} onClick={() => onInterest(match)}>
+                {match.interested ? t('alreadyMarked') : t('markInterest')}
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {check.deeperAngle ? (
+        <p className="mt-4 rounded-lg bg-[var(--tone-info-bg)] px-3 py-2 text-sm text-[var(--tone-info-fg)]">
+          {t('angle')} {check.deeperAngle}
+        </p>
+      ) : null}
+
+      <p className="text-muted mt-4 text-xs">{t('stillCounts')}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button disabled={busy} onClick={onRewrite}>
+          {t('rewrite')}
+        </Button>
+        <Button variant="ghost" disabled={busy} onClick={onSendAnyway}>
+          {t('sendAnyway')}
+        </Button>
+      </div>
+    </section>
   );
 }

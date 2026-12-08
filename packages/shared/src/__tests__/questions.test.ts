@@ -26,6 +26,7 @@ function question(overrides: Partial<ClassQuestion> = {}): ClassQuestion {
     category: 'evidence',
     text: 'Which number proves the unit economics claim?',
     upvotes: 4,
+    interestLater: 0,
     status: 'submitted',
     answeredByAi: false,
     featuredQuestion: false,

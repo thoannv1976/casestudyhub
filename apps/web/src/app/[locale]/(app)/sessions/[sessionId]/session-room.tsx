@@ -202,11 +202,14 @@ export function SessionRoom({
       ) : null}
 
       <Card>
-        <CardTitle>{tQuestions('title')}</CardTitle>
+        <CardTitle icon="chat" tone="case">
+          {tQuestions('title')}
+        </CardTitle>
         <p className="text-muted mt-2 text-sm">{tQuestions('purpose')}</p>
         <div className="mt-4">
           <QuestionWall
             sessionId={sessionId}
+            caseStudyId={session.caseStudyId ?? null}
             questions={room.questions}
             votes={room.myVotes}
             ownUid={ownUid}

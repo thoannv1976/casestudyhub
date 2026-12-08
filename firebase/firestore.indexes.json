@@ -263,6 +263,20 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "questionVotes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "caseStudyId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "voterUid",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": []

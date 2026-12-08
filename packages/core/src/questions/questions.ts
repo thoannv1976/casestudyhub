@@ -6,6 +6,8 @@ import {
   anonymiseForReuse,
   askerTally,
   attendancePolicySchema,
+  duplicateCounts,
+  questionImportance,
   classQuestionSchema,
   questionWindowOpen,
   type AfterClassQa,
@@ -23,6 +25,7 @@ import { AppError } from '../errors';
 import { getSession } from '../sessions/sessions';
 import { listRoster } from '../academic/enrollment';
 import { findMembership, listMembers } from '../groups/groups';
+import { classIdsOfStudent } from '../academic/access';
 import type { SessionUser } from '../auth/types';
 
 /**
@@ -72,7 +75,10 @@ export async function askQuestion(
   sessionId: string,
   profile: AskerProfile,
   input: Required<Pick<AskQuestionRequest, 'category' | 'text'>> &
-    Pick<AskQuestionRequest, 'roleId' | 'anonymousToClass'>,
+    Pick<
+      AskQuestionRequest,
+      'roleId' | 'anonymousToClass' | 'similarToId' | 'similarSource' | 'similarCheckedBy'
+    >,
 ): Promise<ClassQuestion> {
   const session = await getSession(sessionId);
   if (!session) throw new AppError('NOT_FOUND', 'errors.sessionNotFound');
@@ -120,6 +126,9 @@ export async function askQuestion(
     category: input.category,
     text: input.text,
     upvotes: existing.exists ? ((existing.get('upvotes') as number | undefined) ?? 0) : 0,
+    interestLater: existing.exists
+      ? ((existing.get('interestLater') as number | undefined) ?? 0)
+      : 0,
     status: 'submitted' as const,
     answeredByAi: false,
     // A mark the lecturer gave survives the student fixing a typo.
@@ -127,9 +136,24 @@ export async function askQuestion(
     featuredAnswer: false,
   };
 
+  // A link to a question that is not there, or not about this case, is not
+  // kept: the lecturer would be shown a repeat of nothing.
+  const similar = input.similarToId ? await similarLink(input.similarToId, session) : null;
+
   await ref.set(
     {
       ...record,
+      ...(similar
+        ? {
+            similarToId: input.similarToId,
+            similarSource: similar,
+            similarCheckedBy: input.similarCheckedBy ?? 'words',
+          }
+        : {
+            similarToId: FieldValue.delete(),
+            similarSource: FieldValue.delete(),
+            similarCheckedBy: FieldValue.delete(),
+          }),
       updatedAt: FieldValue.serverTimestamp(),
       // A suggestion written for the old wording is a suggestion for a
       // question nobody is asking any more.
@@ -142,16 +166,45 @@ export async function askQuestion(
   return record;
 }
 
+/**
+ * Most important first: interest from every cohort, the questions found to ask
+ * the same thing, the lecturer's mark. Ties keep a stable order.
+ */
+export function byImportance(questions: ClassQuestion[]): ClassQuestion[] {
+  const duplicates = duplicateCounts(questions);
+  const weight = (question: ClassQuestion) =>
+    questionImportance({
+      upvotes: question.upvotes,
+      interestLater: question.interestLater,
+      duplicates: duplicates.get(question.id) ?? 0,
+      featured: question.featuredQuestion,
+    });
+  return [...questions].sort((a, b) => weight(b) - weight(a) || a.id.localeCompare(b.id));
+}
+
+/** Where a question named as "the same as mine" was asked, if it may be named at all. */
+async function similarLink(
+  otherId: string,
+  session: { id: string; caseStudyId?: string | null },
+): Promise<'session' | 'bank' | null> {
+  const other = await getDb().collection(COLLECTIONS.questions).doc(otherId).get();
+  if (!other.exists) return null;
+  if (other.get('sessionId') === session.id) return 'session';
+  if (session.caseStudyId && other.get('caseStudyId') === session.caseStudyId) return 'bank';
+  return null;
+}
+
 export async function listSessionQuestions(sessionId: string): Promise<ClassQuestion[]> {
   const snapshot = await getDb()
     .collection(COLLECTIONS.questions)
     .where('sessionId', '==', sessionId)
     .get();
 
-  return snapshot.docs
-    .map((doc) => parse(doc.data()))
-    .filter((question): question is ClassQuestion => question !== null)
-    .sort((a, b) => b.upvotes - a.upvotes || a.id.localeCompare(b.id));
+  return byImportance(
+    snapshot.docs
+      .map((doc) => parse(doc.data()))
+      .filter((question): question is ClassQuestion => question !== null),
+  );
 }
 
 /**
@@ -173,48 +226,94 @@ export async function listCaseQuestions(
     .map((doc) => parse(doc.data()))
     .filter((question): question is ClassQuestion => question !== null);
 
-  return (options.forOtherCohort ? questions.map(anonymiseForReuse) : questions).sort(
-    (a, b) => b.upvotes - a.upvotes,
-  );
+  // Ranked before the names come off: the links between repeats are part of
+  // what makes a question important, and anonymising drops them.
+  const ranked = byImportance(questions);
+  return options.forOtherCohort ? ranked.map(anonymiseForReuse) : ranked;
 }
 
 /**
- * One vote per person per question, enforced by the vote document's id rather
- * than by reading the count first.
+ * "Quan tâm": one mark per person per question, enforced by the vote
+ * document's id rather than by reading the count first.
+ *
+ * Somebody in the class that asked adds to `upvotes`; somebody from a later
+ * cohort, reading the case's bank, adds to `interestLater`. A mark from the
+ * room's own wall is the class's by definition (the wall is only open to the
+ * class); a mark from the bank is placed by the roster. Either way it is
+ * stored on the mark, so taking it back takes it from the same count.
  */
-export async function toggleUpvote(voter: SessionUser, questionIdValue: string): Promise<number> {
+export async function toggleUpvote(
+  voter: SessionUser,
+  questionIdValue: string,
+  options: { via?: 'session' | 'bank' } = {},
+): Promise<number> {
   const db = getDb();
   const questionRef = db.collection(COLLECTIONS.questions).doc(questionIdValue);
   const voteRef = db.collection(COLLECTIONS.questionVotes).doc(`${questionIdValue}__${voter.uid}`);
+
+  let sameCohort = true;
+  if (options.via === 'bank') {
+    const peek = await questionRef.get();
+    if (!peek.exists) throw new AppError('NOT_FOUND', 'errors.questionNotFound');
+    sameCohort = await isInClass(peek.get('classId') as string, voter);
+  }
 
   return db.runTransaction(async (tx) => {
     const [question, vote] = await Promise.all([tx.get(questionRef), tx.get(voteRef)]);
     if (!question.exists) throw new AppError('NOT_FOUND', 'errors.questionNotFound');
 
-    const current = (question.get('upvotes') as number | undefined) ?? 0;
+    const upvotes = (question.get('upvotes') as number | undefined) ?? 0;
+    const later = (question.get('interestLater') as number | undefined) ?? 0;
 
     if (vote.exists) {
+      const field = vote.get('cohort') === 'later' ? 'interestLater' : 'upvotes';
       tx.delete(voteRef);
-      tx.update(questionRef, { upvotes: FieldValue.increment(-1) });
-      return Math.max(0, current - 1);
+      tx.update(questionRef, { [field]: FieldValue.increment(-1) });
+      return field === 'upvotes'
+        ? Math.max(0, upvotes - 1) + later
+        : upvotes + Math.max(0, later - 1);
     }
 
     if (question.get('askedByUid') === voter.uid) {
       throw new AppError('POLICY_VIOLATION', 'errors.cannotUpvoteOwnQuestion');
     }
 
+    const caseStudyId = question.get('caseStudyId') as string | undefined;
     tx.create(voteRef, {
       questionId: questionIdValue,
       // The session is stored, not derived from the id, so a viewer's votes
       // can be fetched with one bounded query instead of reading every vote
       // they have ever cast.
       sessionId: question.get('sessionId') as string,
+      ...(caseStudyId ? { caseStudyId } : {}),
       voterUid: voter.uid,
+      cohort: sameCohort ? 'same' : 'later',
       createdAt: FieldValue.serverTimestamp(),
     });
-    tx.update(questionRef, { upvotes: FieldValue.increment(1) });
-    return current + 1;
+    tx.update(questionRef, {
+      [sameCohort ? 'upvotes' : 'interestLater']: FieldValue.increment(1),
+    });
+    return upvotes + later + 1;
   });
+}
+
+/**
+ * Whether a mark comes from the class that asked. Staff count with the class:
+ * a lecturer marking a question is reading their own class's wall.
+ */
+async function isInClass(classId: string, voter: SessionUser): Promise<boolean> {
+  if (voter.role === 'admin' || voter.role === 'lecturer') return true;
+  return (await classIdsOfStudent(voter.uid)).includes(classId);
+}
+
+/** Which questions of a case's bank this viewer has marked, every cohort's. */
+export async function caseVotesOf(voterUid: string, caseStudyId: string): Promise<string[]> {
+  const snapshot = await getDb()
+    .collection(COLLECTIONS.questionVotes)
+    .where('caseStudyId', '==', caseStudyId)
+    .where('voterUid', '==', voterUid)
+    .get();
+  return snapshot.docs.map((doc) => doc.get('questionId') as string);
 }
 
 /**

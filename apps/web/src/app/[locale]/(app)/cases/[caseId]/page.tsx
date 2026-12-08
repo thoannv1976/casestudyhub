@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import {
+  caseVotesOf,
   aiIsAvailable,
   assertCanReadCase,
   getCase,
@@ -14,6 +15,7 @@ import { requireSessionUser } from '@casestudyhub/core/auth/session';
 import { Badge, Card, CardTitle } from '@/components/ui/card';
 import { Alert } from '@/components/ui/form';
 import { AnswerBank } from './answer-bank';
+import { InterestButton } from './interest-button';
 import { CaseEditor } from './case-editor';
 import { SuggestedQuestions } from './suggested-questions';
 import { Tutor } from './tutor';
@@ -68,6 +70,7 @@ export default async function CaseKnowledgePage({
   // asked still sees who asked, because it counts toward the individual mark.
   const questions = await listCaseQuestions(caseId, { forOtherCohort: !isStaff });
   const versions = isStaff ? await listCaseVersions(caseId) : [];
+  const myMarks = new Set(await caseVotesOf(user.uid, caseId));
 
   const aiAvailable = await aiIsAvailable();
   // A tutor conversation belongs to one student, and is loaded for them only.
@@ -155,7 +158,15 @@ export default async function CaseKnowledgePage({
                     <Badge tone="accent">{tQuestions('featuredAnswer')}</Badge>
                   ) : null}
                   {question.aiGroundedInCase === false ? <Badge>{t('notInTheCase')}</Badge> : null}
-                  <span className="text-muted text-xs tabular-nums">▲ {question.upvotes}</span>
+                  <span className="ml-auto">
+                    <InterestButton
+                      caseId={caseId}
+                      questionId={question.id}
+                      count={question.upvotes + question.interestLater}
+                      marked={myMarks.has(question.id)}
+                      disabled={question.askedByUid === user.uid}
+                    />
+                  </span>
                 </div>
 
                 <p className="mt-3 text-sm font-medium">{question.text}</p>

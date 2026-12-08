@@ -2072,6 +2072,38 @@ test('two students in the audience each ask their one question', async ({ page }
   await expect(page.getByText('2 questions', { exact: true })).toBeVisible();
 });
 
+test('a question that repeats one already asked is held back, and nothing is lost', async ({
+  page,
+}) => {
+  await signIn(page, STUDENT.email, LECTURER_SET_STUDENT_PASSWORD ?? STUDENT.password);
+  await page.goto(`/en${projectSessionUrl}`);
+
+  // Their own question is in the form; they rewrite it into a near-copy of a
+  // classmate's. No model is configured here, so the words decide.
+  await page.locator('#text').fill('Which KPI tells you the launch worked in the first month?');
+  await page.getByRole('button', { name: 'Update question' }).click();
+
+  const panel = page.getByTestId('similar-panel');
+  await expect(panel).toBeVisible();
+  await expect(panel.getByTestId('similar-match')).toHaveCount(1);
+  await expect(panel).toContainText('Asked in this presentation');
+  await expect(panel).toContainText('Which KPI tells you the launch worked');
+  // Who asked it is never shown to a classmate.
+  await expect(panel).not.toContainText(SEEDED_STUDENTS[0]!.fullName);
+  await expect(panel.getByRole('button', { name: 'Send mine anyway' })).toBeVisible();
+
+  // They choose to ask something new: the form comes back with their words
+  // and a nudge toward another angle, and nothing was sent.
+  await panel.getByRole('button', { name: 'Change my question' }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByTestId('deeper-angle')).toBeVisible();
+  await expect(page.locator('#text')).toHaveValue(/Which KPI tells you/);
+  await expect(page.getByText('2 questions', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('listitem').filter({ hasText: 'acquisition cost doubles' }),
+  ).toBeVisible();
+});
+
 test('the presenting group is not asked to question itself, project or not', async ({ page }) => {
   await signIn(page, AUDIENCE.email, AUDIENCE.password);
 

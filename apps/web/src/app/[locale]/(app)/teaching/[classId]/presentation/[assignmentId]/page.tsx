@@ -115,7 +115,9 @@ export default async function DossierPage({
                       {t('askedOf', { role: question.askedOfRoleId })}
                     </span>
                   ) : null}
-                  <span className="text-muted">{t('upvotes', { count: question.upvotes })}</span>
+                  <span className="text-muted">
+                    {t('upvotes', { count: question.upvotes + question.interestLater })}
+                  </span>
                   <span className="text-muted ml-auto">
                     {/* The name, even on an anonymous question: the class never
                         saw it, the lecturer always could. */}
