@@ -557,12 +557,16 @@ export function answerChannelFor(
  * For every presentation a student sat in the audience of, asking a question
  * earns `questionWeight` and scoring the group earns `reviewWeight`; the
  * share of what was possible, times ten, is the score. A question the lecturer
- * marked as worth reading again adds `featuredBonus`. Never above ten.
+ * marked as worth reading again adds `featuredBonus`; being called on in
+ * class and answering well adds `calledGoodBonus` (plan 14/12/2026). Both
+ * only ever add: a student who could not answer, or was absent, loses
+ * nothing beyond what the absence already cost. Never above ten.
  */
 export const attendancePolicySchema = z.object({
   questionWeight: z.number().min(0).max(1).default(0.5),
   reviewWeight: z.number().min(0).max(1).default(0.5),
   featuredBonus: z.number().min(0).max(2).default(0.5),
+  calledGoodBonus: z.number().min(0).max(2).default(0.5),
 });
 export type AttendancePolicy = z.infer<typeof attendancePolicySchema>;
 
@@ -578,6 +582,8 @@ export function attendanceScore(
   sessions: readonly AttendanceSession[],
   featuredQuestions: number,
   policy: AttendancePolicy,
+  /** Times the student was called on in class and answered well. */
+  goodCalls = 0,
 ): number | null {
   const eligible = sessions.filter((session) => session.eligible);
   if (eligible.length === 0) return null;
@@ -591,6 +597,9 @@ export function attendanceScore(
     0,
   );
   const base = weight === 0 ? 0 : (10 * earned) / (weight * eligible.length);
-  const score = Math.min(10, base + policy.featuredBonus * featuredQuestions);
+  const score = Math.min(
+    10,
+    base + policy.featuredBonus * featuredQuestions + policy.calledGoodBonus * goodCalls,
+  );
   return Math.round(score * 10) / 10;
 }

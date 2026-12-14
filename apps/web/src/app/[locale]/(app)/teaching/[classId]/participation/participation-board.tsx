@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import type { AttendancePolicy } from '@casestudyhub/shared';
+import { callCount, type AttendancePolicy, type CallTally } from '@casestudyhub/shared';
 import { useRouter } from '@/i18n/navigation';
 import { Card } from '@/components/ui/card';
 import { Alert, Button, Field, Input, Select } from '@/components/ui/form';
@@ -24,6 +24,8 @@ export interface ParticipationRowView {
   answersInClass: number;
   answersInApp: number;
   featuredAnswers: number;
+  /** Called on in class to answer a question, and how each call ended. */
+  calls: CallTally;
   attendance: number | null;
   perSession: SessionMark[];
 }
@@ -79,6 +81,7 @@ export function ParticipationBoard({
             questionWeight: Number(form.get('questionWeight') ?? 0.5),
             reviewWeight: Number(form.get('reviewWeight') ?? 0.5),
             featuredBonus: Number(form.get('featuredBonus') ?? 0.5),
+            calledGoodBonus: Number(form.get('calledGoodBonus') ?? 0.5),
           },
         }),
       });
@@ -150,6 +153,18 @@ export function ParticipationBoard({
               className="w-24"
             />
           </Field>
+          <Field label={t('calledGoodBonus')} htmlFor="calledGoodBonus">
+            <Input
+              id="calledGoodBonus"
+              name="calledGoodBonus"
+              type="number"
+              min={0}
+              max={2}
+              step={0.1}
+              defaultValue={policy.calledGoodBonus}
+              className="w-24"
+            />
+          </Field>
           <Button type="submit" disabled={busy}>
             {t('savePolicy')}
           </Button>
@@ -186,7 +201,7 @@ export function ParticipationBoard({
       <p className="text-muted text-xs">{t('legend')}</p>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[56rem] text-sm" data-testid="participation-table">
+        <table className="w-full min-w-[64rem] text-sm" data-testid="participation-table">
           <thead>
             <tr className="text-muted border-b border-[var(--border-subtle)] text-left text-xs">
               <th className="px-2 py-2">{t('studentId')}</th>
@@ -201,6 +216,7 @@ export function ParticipationBoard({
               <th className="px-2 py-2 text-right">{t('featuredQuestions')}</th>
               <th className="px-2 py-2 text-right">{t('upvotesReceived')}</th>
               <th className="px-2 py-2 text-right">{t('answersShort')}</th>
+              <th className="px-2 py-2 text-right">{t('called')}</th>
               <th className="px-2 py-2 text-right">{t('attendance')}</th>
             </tr>
           </thead>
@@ -220,6 +236,22 @@ export function ParticipationBoard({
                 <td className="px-2 py-2 text-right tabular-nums">{row.upvotesReceived}</td>
                 <td className="px-2 py-2 text-right tabular-nums">
                   {row.answersInClass}/{row.answersInApp}
+                </td>
+                <td
+                  className="px-2 py-2 text-right tabular-nums"
+                  data-testid="participation-called"
+                  title={t('calledDetail', { ...row.calls })}
+                >
+                  {callCount(row.calls) === 0 ? (
+                    '—'
+                  ) : (
+                    <>
+                      {t('calledCell', { count: callCount(row.calls) })}
+                      <span className="text-muted block text-xs">
+                        {t('calledDetail', { ...row.calls })}
+                      </span>
+                    </>
+                  )}
                 </td>
                 <td
                   className={`px-2 py-2 text-right font-semibold tabular-nums ${

@@ -76,6 +76,7 @@ export const classSchema = z.object({
     questionWeight: 0.5,
     reviewWeight: 0.5,
     featuredBonus: 0.5,
+    calledGoodBonus: 0.5,
   }),
   /**
    * Where the class asks questions during class, when that happens in another

@@ -2,7 +2,10 @@ import { FieldValue } from 'firebase-admin/firestore';
 import {
   COLLECTIONS,
   attendanceScore,
+  emptyCallTally,
+  tallyCalls,
   type AfterClassQa,
+  type CallTally,
   type AttendancePolicy,
   type AttendanceSession,
   type PresentationSession,
@@ -15,6 +18,7 @@ import { listRoster } from '../academic/enrollment';
 import { listGroups, listMembers } from '../groups/groups';
 import { listSessions } from '../sessions/sessions';
 import { listClassQuestions, qaPolicyOfClass } from '../questions/questions';
+import { listCallsOfClass } from '../sessions/answer-calls';
 import type { SessionUser } from '../auth/types';
 
 /**
@@ -51,6 +55,11 @@ export interface ParticipationRow {
   answersInClass: number;
   answersInApp: number;
   featuredAnswers: number;
+  /**
+   * Called on in class to answer a question of the class (plan 14/12/2026):
+   * how each call ended. Withdrawn calls and calls still open are left out.
+   */
+  calls: CallTally;
   /** Out of ten; null before any presentation the student could attend. */
   attendance: number | null;
   /** Per presentation, in the order of `sessions`. */
@@ -75,15 +84,26 @@ function chunks<T>(values: readonly T[], size = 30): T[][] {
 
 export async function classParticipation(classId: string): Promise<ClassParticipation> {
   const db = getDb();
-  const [roster, members, groups, allSessions, questions, reviews, policy] = await Promise.all([
-    listRoster(classId),
-    listMembers(classId),
-    listGroups(classId),
-    listSessions(classId),
-    listClassQuestions(classId),
-    db.collection(COLLECTIONS.peerReviews).where('classId', '==', classId).get(),
-    qaPolicyOfClass(classId),
-  ]);
+  const [roster, members, groups, allSessions, questions, reviews, policy, calls] =
+    await Promise.all([
+      listRoster(classId),
+      listMembers(classId),
+      listGroups(classId),
+      listSessions(classId),
+      listClassQuestions(classId),
+      db.collection(COLLECTIONS.peerReviews).where('classId', '==', classId).get(),
+      qaPolicyOfClass(classId),
+      listCallsOfClass(classId),
+    ]);
+
+  const callsByStudent = new Map<string, typeof calls>();
+  for (const call of calls) {
+    callsByStudent.set(call.studentUid, [...(callsByStudent.get(call.studentUid) ?? []), call]);
+  }
+  const callsOf = (uid: string): CallTally => {
+    const own = callsByStudent.get(uid);
+    return own ? tallyCalls(own) : emptyCallTally();
+  };
 
   const started = allSessions
     .filter((session) => session.status !== 'scheduled')
@@ -129,6 +149,7 @@ export async function classParticipation(classId: string): Promise<ClassParticip
         (question) => question.answeredByUid === uid && !question.answeredByAi,
       );
       const featuredQuestions = mine.filter((question) => question.featuredQuestion).length;
+      const ownCalls = callsOf(uid);
 
       return {
         studentUid: uid,
@@ -146,7 +167,13 @@ export async function classParticipation(classId: string): Promise<ClassParticip
         answersInClass: answered.filter((question) => question.answerChannel !== 'app').length,
         answersInApp: answered.filter((question) => question.answerChannel === 'app').length,
         featuredAnswers: answered.filter((question) => question.featuredAnswer).length,
-        attendance: attendanceScore(perSession, featuredQuestions, policy.attendancePolicy),
+        calls: ownCalls,
+        attendance: attendanceScore(
+          perSession,
+          featuredQuestions,
+          policy.attendancePolicy,
+          ownCalls.good,
+        ),
         perSession,
       };
     })

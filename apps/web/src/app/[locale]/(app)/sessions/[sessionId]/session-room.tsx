@@ -14,9 +14,10 @@ import {
   type PresentationPolicy,
   type PresentationSession,
 } from '@casestudyhub/shared';
-import type { SessionAskers } from '@casestudyhub/core';
+import type { RoomCalls, SessionAskers } from '@casestudyhub/core';
 import { Badge, Card, CardTitle } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
+import { AnswerCallControls, AnswerCallNotice } from './answer-call';
 import { PeerReviewForm } from './peer-review';
 import { AnswerShown, QuestionWall } from './question-wall';
 import { SessionTimer } from './session-timer';
@@ -51,7 +52,11 @@ export interface RoomState {
   audience: AudienceView | null;
   /** Why the group sees what it sees of them, once the presentation is over. */
   audienceState: 'shown' | 'scoringOpen' | 'tooFew' | 'notScored' | null;
+  /** Students called on to answer the class's questions (plan 14/12/2026). */
+  calls: RoomCalls;
 }
+
+const NO_CALLS: RoomCalls = { open: null, mine: [], all: null };
 
 export function SessionRoom({
   sessionId,
@@ -108,6 +113,7 @@ export function SessionRoom({
       aiHelp: body.aiHelp ?? null,
       audience: body.audience ?? null,
       audienceState: body.audienceState ?? null,
+      calls: body.calls ?? NO_CALLS,
     });
   }, [sessionId]);
 
@@ -157,6 +163,19 @@ export function SessionRoom({
         >
           {t('askReminder')}
         </div>
+      ) : null}
+
+      {isStudent ? <AnswerCallNotice calls={room.calls} /> : null}
+
+      {isStaff ? (
+        <AnswerCallControls
+          sessionId={sessionId}
+          calls={room.calls}
+          running={
+            session.status === 'live' || session.status === 'qa' || session.status === 'review'
+          }
+          onChanged={refresh}
+        />
       ) : null}
 
       {isStaff && room.askers ? (

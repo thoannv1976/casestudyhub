@@ -27,6 +27,7 @@ export * from './submissions/submissions';
 export * from './submissions/reminders';
 export * from './sessions/sessions';
 export * from './sessions/draw';
+export * from './sessions/answer-calls';
 export * from './sessions/room-extras';
 export * from './questions/questions';
 export * from './questions/similarity';

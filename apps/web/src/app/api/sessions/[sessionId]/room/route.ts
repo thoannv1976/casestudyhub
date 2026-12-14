@@ -7,6 +7,7 @@ import {
   getOwnPeerReview,
   getSession,
   listSessionQuestions,
+  roomCalls,
   roomExtras,
   sessionAskers,
   votesOf,
@@ -100,6 +101,9 @@ export async function GET(
       // Who has not asked yet, by name, for the staff only: the lecturer
       // reads it out while the room is still there to ask.
       askers: isStaff ? await sessionAskers(sessionId) : null,
+      // Who is called on to answer, and on which question: the whole room
+      // sees the open call; how each student did, only they and the staff.
+      calls: await roomCalls(sessionId, { uid: caller.uid, isStaff }),
     });
   } catch (error) {
     return respondWithError(error);

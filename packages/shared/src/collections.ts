@@ -31,6 +31,11 @@ export const COLLECTIONS = {
   presentationSessions: 'presentationSessions',
   /** Each draw of the groups that present next, with any redraw and its reason. */
   presentationDraws: 'presentationDraws',
+  /**
+   * A student called on to answer one of the class's questions, one per call
+   * (`${sessionId}__001`). Server only: the lot is the server's to draw.
+   */
+  answerCalls: 'answerCalls',
   questions: 'questions',
   questionVotes: 'questionVotes',
   /** The model's grouping of one presentation's questions into themes. */

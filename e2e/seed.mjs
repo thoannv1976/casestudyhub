@@ -223,6 +223,24 @@ await db
     slot: 1,
   });
 
+// A question an earlier cohort asked about the same case. The draw class asks
+// nothing on the app before a student is called on to answer (plan
+// 14/12/2026), so the call falls back on this one.
+await db.collection('questions').doc('E2E-OLD-SESSION__e2e_old_student').set({
+  id: 'E2E-OLD-SESSION__e2e_old_student',
+  kind: 'case_study',
+  caseStudyId: DRAW.caseId,
+  sessionId: 'E2E-OLD-SESSION',
+  classId: 'E2E-OLD-CLASS',
+  groupId: 'E2E-OLD-GROUP',
+  askedByUid: 'e2e_old_student',
+  askedByName: 'Earlier Cohort Student',
+  askedByStudentId: 'SVOLD1',
+  category: 'critical',
+  text: 'Why did Shopee subsidise shipping instead of cutting its commission?',
+  status: 'submitted',
+});
+
 // The audience: a student of the second group, who asks and scores while the
 // first group presents (plan 06/12/2026, parts C and D).
 const audienceStudent = {

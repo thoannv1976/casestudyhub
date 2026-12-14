@@ -1,6 +1,6 @@
 # CaseStudy Hub — các chức năng đã build
 
-Cập nhật: `576f047` (08/12/2026) trên `main`.
+Cập nhật: 14/12/2026 trên `main` — thêm mục 8c (gọi sinh viên trả lời).
 
 Tài liệu này liệt kê những gì **đã chạy được**, kèm chỗ nhìn thấy nó trong app.
 Phần cuối nói rõ cái gì chưa làm. Kế hoạch chi tiết của từng đợt nằm ở
@@ -231,6 +231,37 @@ Trang: `/sessions/[sessionId]`.
 
 Trang: `/teaching/[classId]/presentations`.
 
+## 8c. Gọi sinh viên trả lời câu hỏi của lớp
+
+Để cả lớp phải nghe nhóm trình bày: ai cũng có thể bị gọi trả lời (kế hoạch
+`docs/ke-hoach/2026-12-14-goi-sinh-vien-tra-loi.md`).
+
+- Trong phòng thuyết trình, giảng viên bấm **Bốc thăm sinh viên**: máy chủ bốc
+  một sinh viên và một câu hỏi, chữ to, chiếu toàn màn hình được. Dùng được khi
+  buổi đang diễn ra (trình bày, hỏi đáp, chấm).
+- **Ai được bốc**: sinh viên của lớp, trừ nhóm đang trình bày và bạn đã được gọi
+  trong buổi; chỉ trong số các bạn **được gọi ít lần nhất từ đầu kỳ** — ai cũng
+  được gọi một lần rồi mới có người lần hai. Vắng và huỷ không tính lượt.
+- **Câu nào được bốc**: câu hỏi của buổi, trừ câu của chính bạn đó và câu đã bốc
+  trong buổi; tích được "Chỉ câu chưa có câu trả lời". Hết câu (hoặc lớp hỏi
+  qua ClassInteract) thì lấy **kho câu hỏi của case từ buổi / khoá trước**, có
+  ghi rõ. Tên người hỏi không bao giờ hiện.
+- Giảng viên ghi kết quả: **Trả lời tốt / Trả lời được / Chưa trả lời được**,
+  kèm ghi chú chỉ giảng viên đọc; **Vắng — gọi bạn khác** (giữ nguyên câu hỏi);
+  **Đổi câu hỏi** (lý do tuỳ chọn); **Huỷ lượt này**. Kết quả sửa được.
+- Một lúc chỉ một lượt đang mở; bấm hai lần cùng lúc vẫn chỉ ra một lượt.
+- Điện thoại cả lớp thấy **"Đang gọi: tên — câu hỏi"** trong vòng 10 giây; bạn
+  được gọi thấy thẻ nổi bật. Kết quả chỉ giảng viên và chính bạn đó thấy.
+- **Chuyên cần**: mỗi lần trả lời tốt cộng **0,5** (giảng viên chỉnh 0–2, 0 là
+  tắt), tối đa vẫn 10; chưa trả lời được và vắng **không trừ**. Trang Tham gia &
+  chuyên cần có cột "Được gọi", có trong CSV; sinh viên thấy dòng của mình ở
+  trang lớp. Điểm sang Moodle vẫn qua nút gửi như cũ.
+- Mỗi lượt bốc, đổi câu, chấm, vắng, huỷ là một bản ghi `answerCalls` và một
+  dòng sổ kiểm toán. Security Rules chặn mọi client.
+
+Trang: `/sessions/[sessionId]`, `/teaching/[classId]/participation`,
+`/classes/[classId]`.
+
 ## 9. Câu hỏi: trùng ý, Quan tâm, mức độ quan trọng
 
 - **Cảnh báo câu trùng**: khi sinh viên gửi câu hỏi, app so với các câu trong
@@ -275,7 +306,8 @@ Trang: `/teaching/[classId]/presentations`.
   mình): có đặt câu hỏi, có chấm chéo; số câu hỏi, câu hay, lượt quan tâm, câu
   trả lời trên lớp / trong app, câu trả lời tốt. **Điểm chuyên cần** /10 = tỷ lệ
   (trọng số hỏi × có hỏi + trọng số chấm × có chấm) trên số buổi, cộng thưởng
-  mỗi câu hỏi hay, tối đa 10; giảng viên chỉnh trọng số theo lớp. Tải CSV.
+  mỗi câu hỏi hay và mỗi lần được gọi trả lời tốt (mục 8c), tối đa 10; giảng
+  viên chỉnh trọng số theo lớp. Tải CSV.
   Sinh viên thấy dòng của chính mình ở trang lớp.
 
 Trang: `/teaching/[classId]/questions`, `/teaching/[classId]/questions/[sessionId]`,

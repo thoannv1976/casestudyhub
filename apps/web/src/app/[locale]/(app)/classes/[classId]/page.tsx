@@ -26,6 +26,7 @@ import {
 } from '@casestudyhub/core';
 import { requireSessionUser } from '@casestudyhub/core/auth/session';
 import {
+  callCount,
   officialAnswer,
   rankByImportance,
   redactForViewer,
@@ -447,6 +448,14 @@ export default async function StudentClassPage({
                     featured: participation.featuredQuestions,
                   })}
                 </p>
+                {callCount(participation.calls) > 0 ? (
+                  <p data-testid="own-called">
+                    {tParticipation('ownCalled', {
+                      count: callCount(participation.calls),
+                      ...participation.calls,
+                    })}
+                  </p>
+                ) : null}
                 {participation.attendance !== null ? (
                   <p className="font-semibold">
                     {tParticipation('ownScore', { score: participation.attendance })}

@@ -27,6 +27,7 @@ import {
   projectTargetOf,
   votesOf,
   qaPolicyOfClass,
+  roomCalls,
   roomExtras,
 } from '@casestudyhub/core';
 import {
@@ -391,6 +392,7 @@ export default async function SessionPage({
           ownReview,
           isPresenter,
           askers: isStaff ? await sessionAskers(sessionId) : null,
+          calls: await roomCalls(sessionId, { uid: user.uid, isStaff }),
           ...extras,
         }}
       />

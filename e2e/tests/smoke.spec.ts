@@ -3709,3 +3709,92 @@ test('the lecturer reads the audience scores beside the mark, per presenter', as
     'Draw Class Student: 9.0/10 (1 scores)',
   );
 });
+
+/**
+ * Calling on a student to answer one of the class's questions (plan
+ * 14/12/2026). The draw class asked nothing on the app, so the question comes
+ * from the case's earlier cohort (seeded); the audience student is the only
+ * one who may be called.
+ */
+test('the lecturer calls a student of the audience on a question from the case', async ({
+  page,
+}) => {
+  await signIn(page, ADMIN.email, ADMIN.password);
+  await page.goto('/en/teaching/E2E-DRAW-CLASS/presentations');
+  await page.getByTestId('draw-progress').getByRole('link', { name: 'Draw Group 1' }).click();
+  await page.waitForURL(/\/sessions\//);
+
+  const panel = page.getByTestId('answer-call-panel');
+  await panel.getByRole('button', { name: 'Draw a student' }).click();
+  const result = panel.getByTestId('call-result');
+  await expect(result).toContainText('Draw Class Audience');
+  await expect(result).toContainText('SVDRAW7');
+  await expect(result).toContainText(
+    'Why did Shopee subsidise shipping instead of cutting its commission?',
+  );
+  await expect(result).toContainText(
+    'A question about this case from an earlier session or cohort',
+  );
+  // The presenting group is never called; one call at a time.
+  await expect(result).not.toContainText('Draw Class Student');
+  await expect(panel.getByRole('button', { name: 'Draw a student' })).toHaveCount(0);
+});
+
+test('the called student sees it is them, on the question they must answer', async ({ page }) => {
+  await signIn(page, DRAW_AUDIENCE.email, DRAW_AUDIENCE.password);
+  await page.goto('/en/classes/E2E-DRAW-CLASS');
+  await page.locator('a[href*="/sessions/"]').first().click();
+  await page.waitForURL(/\/sessions\//);
+
+  const notice = page.getByTestId('call-now');
+  await expect(notice).toContainText('You are called on to answer this question');
+  await expect(notice).toContainText('Why did Shopee subsidise shipping');
+  await expect(page.getByTestId('own-calls')).toContainText('Answering');
+  // The lecturer's controls are not on a student's page.
+  await expect(page.getByTestId('answer-call-panel')).toHaveCount(0);
+});
+
+test('the lecturer records the answer, and it counts towards attendance', async ({ page }) => {
+  await signIn(page, ADMIN.email, ADMIN.password);
+  await page.goto('/en/teaching/E2E-DRAW-CLASS/presentations');
+  await page.getByTestId('draw-progress').getByRole('link', { name: 'Draw Group 1' }).click();
+  await page.waitForURL(/\/sessions\//);
+
+  const panel = page.getByTestId('answer-call-panel');
+  await panel.getByLabel('Note (optional, lecturer only)').fill('clear, with figures');
+  await panel.getByRole('button', { name: 'Answered well' }).click();
+  await expect(panel.getByTestId('alert-success')).toContainText('Recorded: Answered well.');
+  const history = panel.getByTestId('call-history');
+  await expect(history).toContainText('Draw Class Audience');
+  await expect(history).toContainText('Answered well');
+  await expect(history).toContainText('Note: clear, with figures');
+
+  // Everyone in the audience has been called in this session.
+  await panel.getByRole('button', { name: 'Draw a student' }).click();
+  await expect(panel.getByTestId('alert-error')).toContainText(
+    'Nobody is left to call in this session.',
+  );
+
+  await page.goto('/en/teaching/E2E-DRAW-CLASS/participation');
+  const row = page
+    .getByTestId('participation-table')
+    .getByRole('row')
+    .filter({ hasText: 'SVDRAW7' });
+  await expect(row.getByTestId('participation-called')).toContainText('1×');
+  await expect(row.getByTestId('participation-called')).toContainText('Well 1');
+});
+
+test('the student reads how they did, and nobody else does', async ({ page }) => {
+  await signIn(page, DRAW_AUDIENCE.email, DRAW_AUDIENCE.password);
+  await page.goto('/en/classes/E2E-DRAW-CLASS');
+  await expect(page.getByTestId('own-called')).toContainText(
+    'Called on to answer: 1 times (well 1, answered 0, could not 0, absent 0).',
+  );
+
+  await page.locator('a[href*="/sessions/"]').first().click();
+  await page.waitForURL(/\/sessions\//);
+  await expect(page.getByTestId('call-now')).toHaveCount(0);
+  await expect(page.getByTestId('own-calls')).toContainText('Answered well');
+  // The lecturer's note stays with the lecturer.
+  await expect(page.locator('body')).not.toContainText('clear, with figures');
+});

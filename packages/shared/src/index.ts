@@ -10,6 +10,7 @@ export * from './domain/case-insights';
 export * from './domain/wrong-file';
 export * from './domain/peer-review';
 export * from './domain/draw';
+export * from './domain/answer-call';
 export * from './domain/assessment';
 export * from './domain/ai';
 export * from './analytics/analytics';

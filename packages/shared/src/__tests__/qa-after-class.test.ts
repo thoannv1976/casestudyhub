@@ -149,7 +149,7 @@ describe('the attendance score', () => {
   });
 
   it('follows the weights the lecturer chose', () => {
-    const askingOnly = { questionWeight: 1, reviewWeight: 0, featuredBonus: 0 };
+    const askingOnly = { questionWeight: 1, reviewWeight: 0, featuredBonus: 0, calledGoodBonus: 0 };
     expect(attendanceScore([asked, none], 0, askingOnly)).toBe(5);
     expect(attendanceScore([{ eligible: true, asked: false, reviewed: true }], 0, askingOnly)).toBe(
       0,

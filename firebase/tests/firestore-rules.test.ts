@@ -55,12 +55,17 @@ function profile(uid: string, overrides: Record<string, unknown> = {}) {
 }
 
 beforeAll(async () => {
+  // Wherever `emulators:exec` started Firestore: 8080 unless that port was
+  // taken on the machine running the tests and the emulator moved.
+  const [host = '127.0.0.1', port = '8080'] = (
+    process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080'
+  ).split(':');
   testEnv = await initializeTestEnvironment({
     projectId: 'demo-casestudyhub',
     firestore: {
       rules: readFileSync(RULES_PATH, 'utf8'),
-      host: '127.0.0.1',
-      port: 8080,
+      host,
+      port: Number(port),
     },
   });
 });
@@ -934,6 +939,23 @@ describe('the record of presentation draws', () => {
         setDoc(doc(db, 'presentationDraws', 'D1'), {
           classId: 'C1',
           picks: [{ assignmentId: 'A1', groupId: 'G1' }],
+        }),
+      );
+    }
+  });
+});
+
+describe('the calls on students to answer', () => {
+  it('is closed to every client: how a student did is the server’s to hand out', async () => {
+    for (const db of [student(), lecturer(), admin(), anonymous()]) {
+      await assertFails(getDoc(doc(db, 'answerCalls', 'S1__001')));
+      await assertFails(getDocs(collection(db, 'answerCalls')));
+      await assertFails(
+        setDoc(doc(db, 'answerCalls', 'S1__001'), {
+          classId: 'C1',
+          sessionId: 'S1',
+          studentUid: 'student-uid',
+          outcome: 'good',
         }),
       );
     }

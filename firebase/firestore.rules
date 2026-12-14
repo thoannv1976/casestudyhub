@@ -184,6 +184,14 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // A student called on to answer a question of the class (plan
+    // 14/12/2026). Drawn on the server, and how each student did is for the
+    // lecturer and that student alone: the room API hands each viewer their
+    // share. No client reads or writes it directly.
+    match /answerCalls/{callId} {
+      allow read, write: if false;
+    }
+
     // ----- the question wall -----------------------------------------------
     // Questions carry the asker's name and student id, and a student may ask
     // anonymously. Direct client reads would defeat that: anonymity is applied
