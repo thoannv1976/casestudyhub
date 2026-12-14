@@ -25,7 +25,7 @@ Bạn đang chạy trên máy của tôi và có Cloud Shell. Việc của bạn
 
 ```bash
 cd ~/casestudyhub && git checkout main && git pull
-git log --oneline -3          # dòng trên cùng phải là commit "Gọi sinh viên trả lời câu hỏi của lớp…"
+git log --oneline -3          # dòng trên cùng là "Thanh menu dưới điện thoại…", ngay dưới là "Gọi sinh viên trả lời câu hỏi của lớp…"
 npx --yes firebase-tools@latest login --no-localhost
 bash scripts/deploy-cloudshell.sh
 ```
@@ -34,7 +34,7 @@ Dự án GCP `casestudy1-509414`, vùng `asia-southeast1`.
 
 **Báo cáo lại cho tôi, nguyên văn:**
 
-1. Commit đang deploy (`git log --oneline -1`) và revision Cloud Run mới. Lần trước là `576f047` / `casestudyhub-web-00044-h75`; lần này phải là commit "Gọi sinh viên trả lời câu hỏi của lớp…" và revision số cao hơn. Nếu dòng trên cùng **không** phải commit đó thì dừng và báo.
+1. Commit đang deploy (`git log --oneline -1`) và revision Cloud Run mới. Lần trước là `576f047` / `casestudyhub-web-00044-h75`; lần này dòng trên cùng phải là commit "Thanh menu dưới điện thoại không còn đẩy trang lệch ngang 5px" (ngay dưới nó là "Gọi sinh viên trả lời câu hỏi của lớp…") và revision số cao hơn. Nếu hai commit đó **không** nằm trên cùng thì dừng và báo.
 2. Kết quả `/api/health` — phải là `status: ok`.
 3. Biến môi trường Cloud Run sau deploy: **`LTI_ENABLED` phải vẫn là `true`**, `LTI_TENANTS` vẫn là `aiedu2026`, các biến `LTI_*` và `VERTEX_AI_*` khác còn nguyên. Mất thì báo ngay, đừng tự đặt lại.
 4. Firestore rules: lần này **phải thấy rules được tải lên** (`released rules` hoặc tương đương), **không phải** `already up to date`. Chép nguyên dòng đó.
