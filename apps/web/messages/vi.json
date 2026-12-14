@@ -36,6 +36,20 @@
     "portfolio": "Hồ sơ của tôi",
     "framework": "Khung đánh giá"
   },
+  "navShort": {
+    "home": "Trang chủ",
+    "myClasses": "Lớp của tôi",
+    "myGroup": "Nhóm của tôi",
+    "caseLibrary": "Thư viện Case Study",
+    "myResults": "Kết quả học tập",
+    "admin": "Quản trị",
+    "dashboard": "Trang làm việc",
+    "profile": "Hồ sơ",
+    "signOut": "Đăng xuất",
+    "teaching": "Lớp giảng dạy",
+    "portfolio": "Hồ sơ của tôi",
+    "framework": "Khung đánh giá"
+  },
   "landing": {
     "heroTitle": "Dạy học bằng Case Study, từ lúc giao bài đến khi công bố điểm",
     "heroSubtitle": "Nền tảng song ngữ cho trường đại học: quản lý lớp và nhóm, thư viện case study, buổi thuyết trình trực tiếp có câu hỏi của cả lớp, đánh giá chéo, phản hồi AI và điểm do giảng viên phê duyệt.",

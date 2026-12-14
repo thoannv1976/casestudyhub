@@ -36,6 +36,20 @@
     "portfolio": "My portfolio",
     "framework": "Assessment framework"
   },
+  "navShort": {
+    "home": "Home",
+    "myClasses": "Classes",
+    "myGroup": "Group",
+    "caseLibrary": "Cases",
+    "myResults": "Results",
+    "admin": "Admin",
+    "dashboard": "Dashboard",
+    "profile": "Profile",
+    "signOut": "Sign out",
+    "teaching": "Teaching",
+    "portfolio": "Portfolio",
+    "framework": "Framework"
+  },
   "landing": {
     "heroTitle": "Case study teaching, from assignment to assessment",
     "heroSubtitle": "A bilingual platform for universities: class and group management, a case study library, live presentations with class questions, peer review, AI-assisted evaluation and lecturer-approved grading.",

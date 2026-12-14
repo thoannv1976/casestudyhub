@@ -138,6 +138,13 @@ test('every page a lecturer opens fits their phone', async ({ page }) => {
   await page.goto('/en/teaching');
   await expectNoSidewaysScroll(page, 'the teaching list');
 
+  // An admin's bottom bar carries six items, the most anyone gets. Sized by
+  // its words it passed here and spilled 5px on the CI's Linux fonts, so it is
+  // also measured on the narrowest phone, where no font can save it.
+  await page.setViewportSize(SMALL_ANDROID);
+  await expectNoSidewaysScroll(page, 'the six-item bottom bar on a small phone');
+  await page.setViewportSize(PHONE);
+
   await page.getByRole('link').filter({ hasText: /E2E-/ }).first().click();
   await page.waitForURL(/\/teaching\/.+/);
   const classId = page.url().split('/teaching/')[1]?.split('/')[0] ?? '';
